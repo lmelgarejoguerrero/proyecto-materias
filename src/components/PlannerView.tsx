@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays,
   Clock3,
   ExternalLink,
   Info,
@@ -402,47 +401,36 @@ export function PlannerView({
           <button type="button" onClick={undoRemove} className="inline-flex min-h-9 items-center gap-1.5 font-bold"><RotateCcw className="size-3.5" /> Deshacer</button>
         </div>
       ) : null}
-      <section className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-              <CalendarDays className="size-3.5" /> Materias + horarios reales
-            </span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950">Armá un cuatri a la vez.</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-              Organizá los próximos cuatrimestres, revisá tus correlativas y encontrá comisiones que encajen en tu semana.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs font-bold">
-              <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-                Horarios CEITBA <ExternalLink className="size-3" />
-              </a>
-              <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-                Reseñas Foro ITBA <ExternalLink className="size-3" />
-              </a>
+      <section className="flex flex-col gap-4 rounded-[14px] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Planificador</h2>
+          <div className="mt-2 flex flex-wrap gap-3 text-xs font-medium">
+            <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+              Horarios CEITBA <ExternalLink className="size-3" />
+            </a>
+            <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+              Reseñas Foro ITBA <ExternalLink className="size-3" />
+            </a>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            [totals.subjects, "materias"],
+            [totals.credits, "créditos"],
+            [totals.terms, "cuatris"],
+          ].map(([value, label]) => (
+            <div key={label} className="min-w-16 rounded-[10px] bg-slate-100 px-3 py-2.5 text-center">
+              <p className="text-lg font-semibold tabular-nums text-slate-950">{value}</p>
+              <p className="text-[11px] text-slate-500">{label}</p>
             </div>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              [totals.subjects, "materias"],
-              [totals.credits, "créditos"],
-              [totals.terms, "cuatris"],
-            ].map(([value, label]) => (
-              <div key={label} className="min-w-20 rounded-2xl bg-slate-100 px-4 py-3 text-center">
-                <p className="text-xl font-semibold text-slate-950">{value}</p>
-                <p className="text-[11px] font-medium text-slate-500">{label}</p>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <section className="rounded-[14px] border border-slate-200 bg-white p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
-          <div>
-            <p className="text-xs font-medium text-slate-500">Tu ruta</p>
-            <p className="mt-0.5 text-xs text-slate-500">Tu plan se guarda automáticamente en este navegador.</p>
-          </div>
-          <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 sm:inline">Objetivo · {IDEAL_CREDITS} cr</span>
+          <p className="text-sm font-semibold text-slate-950">Cuatrimestres</p>
+          <span className="text-xs text-slate-500">Objetivo {IDEAL_CREDITS} cr</span>
         </div>
         <div className="grid auto-cols-[minmax(11.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1 xl:grid-flow-row xl:grid-cols-6 xl:overflow-visible">
           {slots.map((slot) => {
@@ -457,9 +445,9 @@ export function PlannerView({
                 onClick={() => selectSlot(slot.id)}
                 disabled={!hydrated}
                 aria-pressed={active}
-                className={`min-h-24 rounded-2xl border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                className={`min-h-20 rounded-[10px] border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                   active
-                    ? "border-blue-500 bg-blue-50 ring-2 ring-blue-100"
+                    ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
                     : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
                 }`}
               >
@@ -480,7 +468,7 @@ export function PlannerView({
       </section>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
-        <aside className="flex h-fit min-w-0 flex-col rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)]">
+        <aside className="flex h-fit min-w-0 flex-col rounded-[14px] border border-slate-200 bg-white p-4 xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)]">
           <label className="text-xs font-medium text-slate-500" htmlFor="planner-term">
             Agregar a
           </label>
@@ -519,14 +507,14 @@ export function PlannerView({
             <p className="text-xs font-semibold text-slate-500">{available.length} para agregar</p>
             {search ? <button type="button" onClick={() => setSearch("")} className="text-xs font-bold text-blue-700">Limpiar</button> : null}
           </div>
-          <p className="mt-2 text-[11px] leading-5 text-slate-500">“Según tu plan” supone aprobar las materias de cuatris anteriores. Las correlativas del mismo cuatri no se dan por cumplidas.</p>
+          <p className="mt-2 text-[11px] leading-5 text-slate-500">“Según tu plan” asume aprobar cuatris anteriores; correlativas del mismo cuatri no cuentan.</p>
           <div className="mt-2 max-h-[32rem] space-y-2 overflow-y-auto pr-1 xl:flex-1">
             {available.length > 0 ? available.map((materia) => {
               const readiness = eligibility[materia.id];
               const ready = readiness?.ready;
               const exceedsCredits = activeCredits + materia.creditos > MAX_CREDITS;
               return (
-                <div key={`available-${materia.id}`} className="rounded-2xl border border-slate-200 bg-white p-3">
+                <div key={`available-${materia.id}`} className="rounded-[10px] border border-slate-200 bg-white p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -552,20 +540,19 @@ export function PlannerView({
                 </div>
               );
             }) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs leading-5 text-slate-500">
-                No hay materias con este filtro. Probá “Todas” o cambiá la búsqueda.
+              <div className="rounded-[10px] border border-dashed border-slate-300 px-4 py-6 text-center text-xs text-slate-500">
+                Sin materias. Probá “Todas” o cambiá la búsqueda.
               </div>
             )}
           </div>
           {error ? <p className="mt-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
         </aside>
 
-        <section className="min-w-0 rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <section className="min-w-0 rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-medium text-[var(--color-accent-deep)]">Editando</p>
-              <h3 className="mt-1 text-xl font-semibold text-slate-950">{activeSlot?.label}</h3>
-              <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} créditos · {Math.max(0, MAX_CREDITS - activeCredits)} disponibles</p>
+              <h3 className="text-lg font-semibold text-slate-950">{activeSlot?.label}</h3>
+              <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} cr · {Math.max(0, MAX_CREDITS - activeCredits)} disponibles</p>
             </div>
             <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Vista del cuatrimestre" onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -624,7 +611,7 @@ export function PlannerView({
                   const selectedCommission = offering?.commissions.some((commission) => commission.id === storedCommission) ? storedCommission : "";
                   const readiness = eligibility[course.id];
                   return (
-                    <article key={`${activeSlotId}-${course.id}`} className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)_auto] lg:items-center">
+                    <article key={`${activeSlotId}-${course.id}`} className="grid gap-3 rounded-[10px] border border-slate-200 bg-slate-50 p-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)_auto] lg:items-center">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-[10px] font-bold text-slate-500">{course.id}</span>
@@ -710,11 +697,10 @@ export function PlannerView({
                 })}
               </div>
             ) : (
-              <div className="grid min-h-[30rem] place-items-center rounded-2xl border border-dashed border-slate-300 px-6 text-center">
+              <div className="grid min-h-[20rem] place-items-center rounded-[10px] border border-dashed border-slate-300 px-6 text-center">
                 <div>
-                  <Plus className="mx-auto size-7 text-slate-400" />
-                  <p className="mt-3 text-sm font-semibold text-slate-800">Este cuatrimestre está vacío</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Buscá una materia en “Agregar a” y tocá +. Después elegí su comisión para armar tu semana.</p>
+                  <p className="text-sm font-semibold text-slate-800">Cuatrimestre vacío</p>
+                  <p className="mt-1 text-xs text-slate-500">Agregá materias con + y elegí la comisión.</p>
                 </div>
               </div>
             )}

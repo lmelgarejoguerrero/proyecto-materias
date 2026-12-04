@@ -3,13 +3,11 @@
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
-  BookOpen,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   CircleDashed,
   Filter,
-  GraduationCap,
   LayoutGrid,
   List,
   Search,
@@ -110,8 +108,8 @@ function CourseCard({
       type="button"
       data-testid={`course-${materia.id}`}
       onClick={() => onOpen(materia.id)}
-      className={`dashboard-course-card group w-full rounded-2xl border border-slate-200 bg-white text-left transition hover:border-blue-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900 ${FOCUS} ${
-        compact ? "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" : "flex min-h-36 flex-col justify-between p-4"
+      className={`dashboard-course-card group w-full rounded-[10px] border border-slate-200 bg-white text-left transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 ${FOCUS} ${
+        compact ? "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" : "flex min-h-32 flex-col justify-between p-3.5"
       }`}
     >
       <div className={`flex min-w-0 items-start gap-3 ${compact ? "flex-1 basis-48" : "w-full justify-between"}`}>
@@ -236,78 +234,55 @@ export function DashboardView({
 
   return (
     <div className="space-y-8">
-      <section aria-label="Resumen y próximos pasos" className="grid overflow-hidden rounded-[14px] border border-slate-200 bg-white lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="p-5 sm:p-7">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
-            Tu próximo paso
-          </span>
-          <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] text-slate-950 sm:text-[1.7rem]">
-            {summary.available.length > 0 ? "Seguí construyendo tu camino" : summary.approvedBase === summary.base.length ? "Completaste las materias base" : "Cada materia te acerca"}
+      <section aria-label="Podés cursar" className="grid overflow-hidden rounded-[14px] border border-slate-200 bg-white lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="p-4 sm:p-5">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">
+            {summary.available.length > 0 ? "Podés cursar" : summary.approvedBase === summary.base.length ? "Materias base completas" : "Sin materias nuevas habilitadas"}
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            {summary.available.length > 0
-              ? "Estas materias cumplen los requisitos para cursar. Priorizamos las del plan base que son correlativas de otras pendientes."
-              : summary.studying.length > 0
-                ? "Ya tenés materias en marcha. Al actualizar tu progreso, vas a ver qué nuevas opciones se habilitan."
-                : "Revisá tus materias regulares y los requisitos pendientes para encontrar tu próximo paso."}
-          </p>
           {summary.recommended.length > 0 ? (
-            <div className="mt-5 grid gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
               {summary.recommended.map((materia) => {
                 const following = summary.following.get(materia.id) ?? 0;
                 return (
-                  <button key={materia.id} type="button" onClick={() => onOpenCourse(materia.id)} className={`group flex flex-col rounded-xl bg-slate-50 p-3.5 text-left transition hover:bg-blue-50 ${FOCUS}`}>
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-slate-500">{materia.id}</span>
-                      <ArrowRight aria-hidden="true" className="size-3.5 text-blue-600 transition group-hover:translate-x-0.5" />
-                    </div>
-                    <p className="mt-2 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
-                    <p className="mt-auto pt-3 text-[11px] leading-4 text-slate-500">
-                      {following > 0 ? `Correlativa de ${following} ${following === 1 ? "materia pendiente" : "materias pendientes"}` : `${materia.creditos} créditos`}
+                  <button key={materia.id} type="button" onClick={() => onOpenCourse(materia.id)} className={`flex flex-col rounded-[10px] bg-slate-50 p-3 text-left transition hover:bg-blue-50 ${FOCUS}`}>
+                    <span className="font-mono text-[11px] text-slate-500">{materia.id}</span>
+                    <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
+                    <p className="mt-auto pt-2 text-[11px] text-slate-500">
+                      {following > 0 ? `Correlativa de ${following}` : `${materia.creditos} cr`}
                     </p>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="mt-5 flex items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-              <BookOpen aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-blue-600" />
-              <p>No hay nuevas materias habilitadas con tu progreso actual. Abrí una materia pendiente para consultar qué te falta.</p>
-            </div>
+            <p className="mt-3 text-sm text-slate-600">Abrí una materia pendiente para ver qué te falta.</p>
           )}
         </div>
-        <aside className="flex flex-col justify-between border-t border-slate-200 bg-[#eef6ff] p-5 sm:p-7 lg:border-l lg:border-t-0">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><GraduationCap aria-hidden="true" className="size-5 text-blue-700" /> Así venís hoy</div>
-            <div className="mt-5 space-y-1">
-              {[
-                { state: "cursando" as const, count: summary.studying.length, label: "En curso", icon: CalendarDays },
-                { state: "regular" as const, count: summary.regular.length, label: "Regulares", icon: CheckCircle2 },
-                { state: "cursables" as const, count: summary.available.length, label: "Podés cursar", icon: CircleDashed },
-              ].map(({ state, count, label, icon: Icon }) => (
-                <button key={state} type="button" onClick={() => showState(state)} className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-1 text-left text-sm transition hover:bg-blue-100 ${FOCUS}`}>
-                  <Icon aria-hidden="true" className="size-4 text-blue-700" />
-                  <span className="flex-1 text-slate-700">{label}</span>
-                  <span className="font-semibold tabular-nums text-slate-950">{count}</span>
-                  <ChevronRight aria-hidden="true" className="size-3.5 text-slate-400" />
-                </button>
-              ))}
-            </div>
+        <aside className="flex flex-col justify-between border-t border-slate-200 bg-[var(--color-accent-soft)] p-4 sm:p-5 lg:border-l lg:border-t-0">
+          <div className="space-y-1">
+            {[
+              { state: "cursando" as const, count: summary.studying.length, label: "En curso", icon: CalendarDays },
+              { state: "regular" as const, count: summary.regular.length, label: "Regulares", icon: CheckCircle2 },
+              { state: "cursables" as const, count: summary.available.length, label: "Podés cursar", icon: CircleDashed },
+            ].map(({ state, count, label, icon: Icon }) => (
+              <button key={state} type="button" onClick={() => showState(state)} className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-1 text-left text-sm transition hover:bg-blue-100 ${FOCUS}`}>
+                <Icon aria-hidden="true" className="size-4 text-blue-700" />
+                <span className="flex-1 text-slate-700">{label}</span>
+                <span className="font-semibold tabular-nums text-slate-950">{count}</span>
+              </button>
+            ))}
           </div>
           {onPlan ? (
-            <button type="button" onClick={onPlan} className={`mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 ${FOCUS}`}>
-              Armar mi cuatrimestre <ArrowRight aria-hidden="true" className="size-4" />
+            <button type="button" onClick={onPlan} className={`mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 ${FOCUS}`}>
+              Armar cuatrimestre
             </button>
           ) : null}
         </aside>
       </section>
 
-      <section id="course-catalog" aria-label="Explorar materias" className="scroll-mt-28 space-y-4">
+      <section id="course-catalog" aria-label="Materias" className="scroll-mt-28 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold tracking-tight text-slate-950">Tu plan, materia por materia</h2>
-            <p className="mt-1 text-sm text-slate-500">Consultá los requisitos y mantené tu progreso al día.</p>
-          </div>
+          <h2 className="text-lg font-semibold text-slate-950">Materias</h2>
           <div role="group" aria-label="Vista de materias" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
             {([{ id: "tarjetas", label: "Vista de tarjetas", icon: LayoutGrid }, { id: "lista", label: "Vista de lista", icon: List }] as const).map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" aria-label={label} title={label} aria-pressed={viewMode === id} onClick={() => setViewMode(id)} className={`flex size-9 items-center justify-center rounded-md transition ${FOCUS} ${viewMode === id ? "bg-slate-100 text-slate-950" : "text-slate-500 hover:bg-slate-50"}`}>
@@ -317,7 +292,7 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+        <div className="space-y-3 rounded-[14px] border border-slate-200 bg-white p-3 sm:p-4">
           <div role="group" aria-label="Contenido del tablero" className="flex flex-wrap gap-1 border-b border-slate-100 pb-3">
             {SCOPES.map(({ id, label }) => (
               <button key={id} type="button" onClick={() => setScope(id)} aria-pressed={scope === id} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition sm:px-4 ${FOCUS} ${scope === id ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-950"}`}>
@@ -405,7 +380,6 @@ export function DashboardView({
           return (
             <section key={group} aria-labelledby={`group-${group}`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3"><h3 id={`group-${group}`} className="text-base font-semibold text-slate-950">{GROUP_LABELS[group]}</h3><span className="text-xs text-slate-500">{courses.length} {courses.length === 1 ? "materia" : "materias"}</span></div>
-              {group === "electiva-proyecto-final" ? <p className="mb-4 text-sm text-slate-600">Explorá las alternativas de trabajo final y los requisitos de cada una.</p> : null}
               <div className={viewMode === "lista" ? "grid gap-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>{courses.map((materia) => <CourseCard key={materia.id} materia={materia} estado={estadoVisualPorMateria[materia.id] ?? "pendiente"} onOpen={onOpenCourse} compact={viewMode === "lista"} />)}</div>
             </section>
           );
@@ -413,11 +387,10 @@ export function DashboardView({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center">
-          <Search aria-hidden="true" className="mx-auto size-7 text-slate-400" />
-          <h3 className="mt-4 text-base font-semibold text-slate-900">No encontramos materias</h3>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">{search.trim() ? `No hay resultados para “${search.trim()}” con esta selección. Probá otro nombre, el código o buscá en todo el plan.` : "Ninguna materia coincide con los filtros elegidos. Podés cambiar el estado o volver a ver todas."}</p>
-          <button type="button" onClick={() => { clearFilters(); setScope("todas"); }} className={`mt-5 min-h-10 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 ${FOCUS}`}>Ver todas las materias</button>
+        <div className="rounded-[14px] border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+          <h3 className="text-base font-semibold text-slate-900">Sin resultados</h3>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">{search.trim() ? `Nada para “${search.trim()}”. Probá otro nombre o buscá en todo el plan.` : "Ninguna materia coincide con estos filtros."}</p>
+          <button type="button" onClick={() => { clearFilters(); setScope("todas"); }} className={`mt-4 min-h-10 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 ${FOCUS}`}>Ver todas</button>
         </div>
       ) : null}
     </div>

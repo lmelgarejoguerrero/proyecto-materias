@@ -94,7 +94,7 @@ export function CourseDrawer({
             type="button"
             onClick={onClose}
             className="grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            aria-label="Cerrar"
+            aria-label="Cerrar materia"
           >
             <X className="size-4" />
           </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, ArrowRight, Check, CheckCircle2, Info, Layers3, Search, X } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Info, Search, X } from "lucide-react";
 
 import {
   MINOR_COLORES,
@@ -57,9 +57,9 @@ function ProgressItem({
   const percent = Math.min(100, (value / target) * 100);
   const difference = target - value;
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <p className="min-h-10 text-sm font-semibold leading-5 text-slate-800">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-slate-950">
+    <div className="rounded-[10px] border border-slate-200 bg-white p-3.5">
+      <p className="min-h-8 text-sm font-semibold leading-5 text-slate-800">{label}</p>
+      <p className="mt-1.5 text-xl font-semibold tabular-nums tracking-tight text-slate-950">
         {value}<span className="ml-1 text-sm font-normal text-slate-500">/ {target} cr</span>
       </p>
       <div
@@ -261,20 +261,17 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]"><Layers3 aria-hidden="true" className="size-4" /> Tu especialización</span>
-            <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] text-slate-950 sm:text-3xl">Dale una dirección a tus electivas.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Para el minor necesitás aprobar sus {OBJETIVO_MINOR} créditos (todas sus materias) y combinarlos con {OBJETIVO_LIBRES} libres. Esos mismos {OBJETIVO_ELECTIVAS_TOTAL} créditos se distribuyen en {OBJETIVO_GESTION} de Gestión y {OBJETIVO_TECNOLOGIA} de Tecnología.</p>
-          </div>
-          {summary ? (
-            <div className="shrink-0 rounded-2xl bg-blue-50 px-5 py-4">
-              <p className="text-3xl font-semibold tabular-nums text-blue-700">{summary.total}<span className="text-lg font-normal text-slate-500"> / {OBJETIVO_ELECTIVAS_TOTAL}</span></p>
-              <p className="mt-1 text-xs text-slate-600">créditos en tu selección</p>
-            </div>
-          ) : null}
+      <section className="flex flex-col gap-4 rounded-[14px] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Minors y electivas</h2>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">{OBJETIVO_MINOR} cr del minor + {OBJETIVO_LIBRES} libres ({OBJETIVO_GESTION} Gestión / {OBJETIVO_TECNOLOGIA} Tecnología).</p>
         </div>
+        {summary ? (
+          <div className="shrink-0 rounded-[10px] bg-[var(--color-accent-soft)] px-4 py-3">
+            <p className="text-2xl font-semibold tabular-nums text-blue-700">{summary.total}<span className="text-base font-normal text-slate-500"> / {OBJETIVO_ELECTIVAS_TOTAL}</span></p>
+            <p className="text-xs text-slate-600">créditos seleccionados</p>
+          </div>
+        ) : null}
       </section>
 
       {storageError ? (
@@ -289,54 +286,54 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       ) : null}
 
       <section aria-labelledby="minor-choice">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div><h3 id="minor-choice" className="text-xl font-semibold tracking-tight text-slate-950">Elegí tu minor</h3><p className="mt-1 text-sm text-slate-500">Podés comparar líneas sin perder tu selección de materias.</p></div>
-          {selectedMinor ? <button type="button" onClick={() => chooseMinor(null)} className={`min-h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950 ${FOCUS}`}>Quitar elección de minor</button> : null}
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <h3 id="minor-choice" className="text-lg font-semibold text-slate-950">Elegí tu minor</h3>
+          {selectedMinor ? <button type="button" onClick={() => chooseMinor(null)} className={`min-h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950 ${FOCUS}`}>Quitar minor</button> : null}
         </div>
-        <div role="group" aria-label="Líneas de minor" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div role="group" aria-label="Líneas de minor" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {MINOR_OPTIONS.map((minor) => {
             const selected = selectedMinor === minor;
             return (
-              <button key={minor} type="button" disabled={!hydrated} onClick={() => chooseMinor(minor)} aria-pressed={selected} className={`min-h-40 rounded-2xl border bg-white p-4 text-left transition disabled:opacity-60 ${FOCUS} ${selected ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200 hover:border-blue-300 hover:shadow-sm"}`}>
+              <button key={minor} type="button" disabled={!hydrated} onClick={() => chooseMinor(minor)} aria-pressed={selected} className={`min-h-32 rounded-[10px] border bg-white p-3.5 text-left transition disabled:opacity-60 ${FOCUS} ${selected ? "border-blue-500 ring-1 ring-blue-500" : "border-slate-200 hover:border-blue-300"}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl text-xs font-bold text-white" style={{ backgroundColor: MINOR_COLORES[minor] }}>{MINOR_SIGLAS[minor]}</span>
-                  {selected ? <Check aria-hidden="true" className="size-5 text-blue-700" /> : <ArrowRight aria-hidden="true" className="size-4 text-slate-400" />}
+                  <span className="flex size-9 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ backgroundColor: MINOR_COLORES[minor] }}>{MINOR_SIGLAS[minor]}</span>
+                  {selected ? <Check aria-hidden="true" className="size-4 text-blue-700" /> : null}
                 </div>
-                <p className="mt-4 text-sm font-semibold text-slate-950">{MINOR_LABELS[minor]}</p>
-                <p className="mt-1.5 text-xs leading-5 text-slate-500">{MINOR_DESCRIPTIONS[minor]}</p>
+                <p className="mt-3 text-sm font-semibold text-slate-950">{MINOR_LABELS[minor]}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{MINOR_DESCRIPTIONS[minor]}</p>
               </button>
             );
           })}
         </div>
-        <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-500"><Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" /> Los {OBJETIVO_LIBRES} créditos libres pueden ser de cualquier minor o de electivas activas sin línea. Al cambiar de minor conservamos tu selección y recalculamos qué cuenta para la línea y qué queda como libre.</p>
+        <p className="mt-3 text-xs leading-5 text-slate-500">Los {OBJETIVO_LIBRES} cr libres pueden ser de cualquier minor o electivas sin línea. Al cambiar de minor se recalcula qué cuenta para la línea.</p>
       </section>
 
       {selectedMinor && summary ? (
         <section aria-labelledby="minor-structure">
-          <div className="mb-4"><h3 id="minor-structure" className="text-xl font-semibold tracking-tight text-slate-950">El balance de tu plan</h3><p className="mt-1 text-sm text-slate-500">Créditos planificados y aprobados, separados para que sepas qué te falta.</p></div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <h3 id="minor-structure" className="mb-3 text-lg font-semibold text-slate-950">Balance</h3>
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             <ProgressItem label={`Minor · ${MINOR_LABELS[selectedMinor]}`} value={summary.minor} approved={summary.minorApproved} target={OBJETIVO_MINOR} color={MINOR_COLORES[selectedMinor]} />
             <ProgressItem label="Electivas libres" value={summary.libres} approved={summary.libresApproved} target={OBJETIVO_LIBRES} color="#64748b" />
             <ProgressItem label="Gestión" value={summary.management} approved={summary.managementApproved} target={OBJETIVO_GESTION} color="#0f766e" />
             <ProgressItem label="Tecnología" value={summary.technology} approved={summary.technologyApproved} target={OBJETIVO_TECNOLOGIA} color="#2563eb" />
           </div>
-          <div role="status" aria-live="polite" className={`mt-3 flex items-start gap-3 rounded-xl p-4 text-sm leading-6 ${distributionComplete ? "bg-emerald-50 text-emerald-800" : excess.length > 0 ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-600"}`}>
+          <div role="status" aria-live="polite" className={`mt-3 flex items-start gap-3 rounded-[10px] p-3 text-sm leading-6 ${distributionComplete ? "bg-emerald-50 text-emerald-800" : excess.length > 0 ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-600"}`}>
             {distributionComplete ? <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" /> : <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
             <div>
-              {distributionComplete ? <p className="font-medium">Tu selección cubre los cuatro objetivos. Ahora podés seguir las aprobaciones de cada materia.</p> : null}
+              {distributionComplete ? <p className="font-medium">Objetivos cubiertos.</p> : null}
               {missing.length > 0 ? <p>Faltan {missing.map((item) => `${item.target - item.value} cr ${item.label}`).join(" · ")}.</p> : null}
-              {excess.length > 0 ? <p className={missing.length > 0 ? "mt-1" : ""}>Por encima del objetivo: {excess.map((item) => `${item.value - item.target} cr ${item.label}`).join(" · ")}. Revisá la distribución de tu selección.</p> : null}
-              {unavailableIds.length > 0 ? <p className="mt-1">Hay códigos guardados fuera del catálogo actual; sus créditos no están incluidos en el cálculo.</p> : null}
+              {excess.length > 0 ? <p className={missing.length > 0 ? "mt-1" : ""}>De más: {excess.map((item) => `${item.value - item.target} cr ${item.label}`).join(" · ")}.</p> : null}
+              {unavailableIds.length > 0 ? <p className="mt-1">Hay códigos fuera del catálogo; no entran en el cálculo.</p> : null}
             </div>
           </div>
         </section>
       ) : null}
 
       {effectiveIds.size > 0 ? (
-        <section aria-labelledby="minor-selection" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div><h3 id="minor-selection" className="text-lg font-semibold text-slate-950">Tu selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h3><p className="mt-1 text-xs leading-5 text-slate-500">Siempre visible, incluso si una materia no aparece en los filtros del catálogo.</p></div>
-            <span className="max-w-sm text-xs leading-5 text-slate-500">Las materias con progreso se incluyen automáticamente. Para quitarlas, actualizá su estado en el detalle.</span>
+        <section aria-labelledby="minor-selection" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h3 id="minor-selection" className="text-lg font-semibold text-slate-950">Selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h3>
+            <span className="text-xs text-slate-500">Con progreso se agregan solas; para sacarlas, cambiá el estado.</span>
           </div>
           <div className="grid gap-2 lg:grid-cols-2">
             {plannedCourses.map((materia) => <ElectiveRow key={materia.id} materia={materia} checked forced={forcedIds.has(materia.id)} status={progreso[materia.id] ?? "pendiente"} selectedMinor={selectedMinor} onToggle={toggleCourse} onOpen={onOpenCourse} />)}
@@ -352,9 +349,9 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       ) : null}
 
       {selectedMinor ? (
-        <section aria-labelledby="minor-catalog" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div><h3 id="minor-catalog" className="text-xl font-semibold tracking-tight text-slate-950">Explorá electivas</h3><p className="mt-1 text-sm text-slate-500">Sumá opciones y revisá sus requisitos antes de planificar.</p></div>
+        <section aria-labelledby="minor-catalog" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <h3 id="minor-catalog" className="text-lg font-semibold text-slate-950">Electivas</h3>
             <label className="relative lg:w-72"><span className="sr-only">Buscar electiva por nombre o código</span><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -372,13 +369,17 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
               {catalog.map((materia) => <ElectiveRow key={materia.id} materia={materia} checked={effectiveIds.has(materia.id)} forced={forcedIds.has(materia.id)} status={progreso[materia.id] ?? "pendiente"} selectedMinor={selectedMinor} onToggle={toggleCourse} onOpen={onOpenCourse} />)}
             </div>
           ) : (
-            <div className="rounded-xl bg-slate-50 px-4 py-10 text-center">
-              <Search aria-hidden="true" className="mx-auto size-6 text-slate-400" /><h4 className="mt-3 text-sm font-semibold text-slate-900">No encontramos electivas con esos filtros</h4><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{search.trim() ? `Probá otro nombre o código para “${search.trim()}”. También podés cambiar entre materias del minor y libres.` : "Probá incluir la oferta inactiva o cambiar entre materias del minor y libres."}</p><button type="button" onClick={() => { setSearch(""); setOnlyActive(false); }} className={`mt-4 min-h-10 rounded-lg border border-slate-300 px-4 text-xs font-semibold text-slate-700 ${FOCUS}`}>Limpiar filtros</button>
+            <div className="rounded-[10px] bg-slate-50 px-4 py-8 text-center">
+              <h4 className="text-sm font-semibold text-slate-900">Sin resultados</h4>
+              <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{search.trim() ? `Nada para “${search.trim()}”.` : "Probá incluir oferta inactiva o cambiar entre minor y libres."}</p>
+              <button type="button" onClick={() => { setSearch(""); setOnlyActive(false); }} className={`mt-3 min-h-10 rounded-lg border border-slate-300 px-4 text-xs font-medium text-slate-700 ${FOCUS}`}>Limpiar filtros</button>
             </div>
           )}
         </section>
       ) : (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center"><Layers3 aria-hidden="true" className="mx-auto size-7 text-blue-600" /><p className="mt-4 text-base font-semibold text-slate-900">{hydrated ? "Elegí una línea para explorar tus opciones." : "Recuperando tu selección…"}</p><p className="mt-2 text-sm text-slate-500">Tus materias y su progreso se conservan al cambiar de minor.</p></div>
+        <div className="rounded-[14px] border border-dashed border-slate-300 bg-white px-5 py-8 text-center">
+          <p className="text-sm font-semibold text-slate-900">{hydrated ? "Elegí una línea de minor." : "Recuperando selección…"}</p>
+        </div>
       )}
     </div>
   );

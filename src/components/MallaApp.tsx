@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import {
   AlertCircle, ArrowDownToLine, BookOpenCheck, CalendarRange,
   Check, CheckCircle2, ChevronDown, Clock3, Download, GraduationCap,
-  Layers3, Moon, RotateCcw, ShieldCheck, Sun, Undo2, Upload, X,
+  Layers3, Moon, RotateCcw, Sun, Undo2, Upload, X,
 } from "lucide-react";
 
 import { CourseDrawer } from "@/components/CourseDrawer";
@@ -27,15 +27,10 @@ const plan = planRaw as PlanDeEstudio;
 type View = "avance" | "minors" | "planificar";
 type Notice = { message: string; error?: boolean; previous?: ProgresoMaterias; courseId?: string };
 const VIEWS = [
-  { id: "avance", label: "Mi avance", description: "Tu recorrido académico", icon: BookOpenCheck },
-  { id: "minors", label: "Mis electivas", description: "Minors y especialización", icon: Layers3 },
-  { id: "planificar", label: "Planificador", description: "Materias y horarios", icon: CalendarRange },
+  { id: "avance", label: "Mi avance", description: "Materias y progreso", icon: BookOpenCheck },
+  { id: "minors", label: "Mis electivas", description: "Minors y créditos", icon: Layers3 },
+  { id: "planificar", label: "Planificador", description: "Cuatris y horarios", icon: CalendarRange },
 ] as const;
-const PAGE_COPY: Record<View, { title: string; subtitle: string }> = {
-  avance: { title: "Cada materia, un paso más.", subtitle: "Tu avance, tus próximos desafíos y todo el plan en un solo lugar." },
-  minors: { title: "Dale tu dirección a la carrera.", subtitle: "Explorá los minors y construí una combinación de electivas a tu medida." },
-  planificar: { title: "Un buen cuatri empieza acá.", subtitle: "Organizá tu carga, revisá las correlativas y encontrá horarios compatibles." },
-};
 const STATUS_LABEL: Record<EstadoMateria, string> = { pendiente: "pendiente", cursando: "cursando", regular: "regular", aprobada: "aprobada" };
 
 function viewFromHash(): View {
@@ -248,7 +243,6 @@ export function MallaApp() {
 
       <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-slate-200 px-4 py-6 lg:flex">
-          <p className="mb-3 px-3 text-xs text-slate-500">Tu espacio académico</p>
           {navigation()}
           <div className="mt-6 border-t border-slate-200 pt-5">
             <div className="flex items-center justify-between px-1">
@@ -277,18 +271,15 @@ export function MallaApp() {
             <p className="mt-2 px-1 text-xs text-slate-500">
               <strong className="font-medium text-slate-700 tabular-nums">{degreeCredits}</strong> de {plan.creditosTitulo} créditos
             </p>
-            <p className="mt-3 px-1 text-[11px] leading-5 text-slate-500">
-              {projectedCredits > degreeCredits
-                ? `Llegarías al ${projectedPercent.toFixed(0)}% (${projectedCredits} cr) si aprobás lo que tenés en curso y regular.`
-                : "Cada materia aprobada hace crecer tu recorrido."}
-            </p>
+            {projectedCredits > degreeCredits ? (
+              <p className="mt-3 px-1 text-[11px] leading-5 text-slate-500">
+                Llegarías al {projectedPercent.toFixed(0)}% ({projectedCredits} cr) si aprobás lo que tenés en curso y regular.
+              </p>
+            ) : null}
           </div>
           <div className="mt-auto px-1 pt-8">
-            <ShieldCheck className="mb-2 size-5 text-slate-400" aria-hidden="true" />
-            <p className="text-xs font-medium text-slate-600">Tu plan, siempre a mano</p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">Guardá una copia de tus materias, electivas y cuatrimestres.</p>
-            <button type="button" onClick={exportData} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
-              <ArrowDownToLine className="size-3.5" aria-hidden="true" /> Descargar mi copia
+            <button type="button" onClick={exportData} className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
+              <ArrowDownToLine className="size-3.5" aria-hidden="true" /> Descargar copia
             </button>
           </div>
         </aside>
@@ -296,15 +287,10 @@ export function MallaApp() {
         <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 pb-24 outline-none sm:px-6 sm:py-8 lg:px-8 lg:py-8">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="mb-2 text-xs text-slate-500">
+              <p className="mb-1 text-xs text-slate-500">Plan {plan.plan}</p>
+              <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[32px]">
                 {VIEWS.find((item) => item.id === view)?.label}
-                <span className="mx-1.5 text-slate-300">/</span>
-                Plan {plan.plan}
-              </p>
-              <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[34px]">
-                {PAGE_COPY[view].title}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{PAGE_COPY[view].subtitle}</p>
             </div>
             {view === "avance" ? (
               <button
@@ -312,7 +298,7 @@ export function MallaApp() {
                 onClick={() => changeView("planificar")}
                 className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-[background-color,transform] duration-150 hover:bg-[var(--color-accent-deep)] active:translate-y-px"
               >
-                <CalendarRange className="size-4" aria-hidden="true" /> Armar mi cuatrimestre
+                <CalendarRange className="size-4" aria-hidden="true" /> Armar cuatrimestre
               </button>
             ) : null}
           </div>
