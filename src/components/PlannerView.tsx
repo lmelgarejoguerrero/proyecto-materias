@@ -289,14 +289,17 @@ export function PlannerView({
     const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
     const term = normalize(search.trim());
     return materias
-      .filter((materia) => progreso[materia.id] !== "aprobada")
+      // Regulares y aprobadas ya no se cursan: solo vuelven si las pasás a pendiente.
+      .filter((materia) => {
+        const status = progreso[materia.id] ?? "pendiente";
+        return status !== "aprobada" && status !== "regular";
+      })
       .filter((materia) => !plannedIds.has(materia.id))
       .filter((materia) => showAll || materia.estadoOferta !== "inactiva")
       .filter(
         (materia) =>
           showAll ||
           eligibility[materia.id]?.ready ||
-          progreso[materia.id] === "regular" ||
           progreso[materia.id] === "cursando",
       )
       .filter(
