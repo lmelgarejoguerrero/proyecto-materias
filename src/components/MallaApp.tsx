@@ -233,11 +233,24 @@ export function MallaApp() {
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-600">Hacia tu título</span><GraduationCap className="size-4 text-blue-600" /></div>
             <p className="mt-4 text-3xl font-semibold tracking-tight">{progressPercent.toFixed(0)}<span className="ml-0.5 text-lg text-slate-400">%</span></p>
-            <div role="progressbar" aria-label="Créditos completados para el título" aria-valuemin={0} aria-valuemax={plan.creditosTitulo} aria-valuenow={degreeCredits} className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} /><div className="absolute inset-y-0 left-0 rounded-full bg-blue-600 transition-[width]" style={{ width: `${progressPercent}%` }} />
+            <div
+              role="progressbar"
+              aria-label="Créditos completados para el título"
+              aria-valuemin={0}
+              aria-valuemax={plan.creditosTitulo}
+              aria-valuenow={degreeCredits}
+              aria-valuetext={
+                projectedCredits > degreeCredits
+                  ? `${degreeCredits} de ${plan.creditosTitulo} créditos aprobados (${progressPercent.toFixed(0)}%); ${projectedCredits} créditos (${projectedPercent.toFixed(0)}%) si aprobás lo que tenés en curso y regular`
+                  : `${degreeCredits} de ${plan.creditosTitulo} créditos aprobados (${progressPercent.toFixed(0)}%)`
+              }
+              className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
+            >
+              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-600 transition-[width]" style={{ width: `${progressPercent}%` }} />
             </div>
             <p className="mt-2 text-xs text-slate-500"><strong className="font-semibold text-slate-700">{degreeCredits}</strong> de {plan.creditosTitulo} créditos</p>
-            <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">{projectedCredits > degreeCredits ? `${projectedCredits} créditos si aprobás lo que tenés en curso y regular.` : "Cada materia aprobada hace crecer tu recorrido."}</p>
+            <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">{projectedCredits > degreeCredits ? `Llegarías al ${projectedPercent.toFixed(0)}% (${projectedCredits} cr) si aprobás lo que tenés en curso y regular.` : "Cada materia aprobada hace crecer tu recorrido."}</p>
           </div>
           <div className="mt-auto px-2 pt-8"><ShieldCheck className="mb-2 size-5 text-slate-400" /><p className="text-xs font-medium text-slate-600">Tu plan, siempre a mano</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Guardá una copia de tus materias, electivas y cuatrimestres.</p><button type="button" onClick={exportData} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-blue-700"><ArrowDownToLine className="size-3.5" /> Descargar mi copia</button></div>
         </aside>
@@ -247,7 +260,21 @@ export function MallaApp() {
             <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-700">{VIEWS.find((item) => item.id === view)?.label} <span className="mx-1 text-slate-300">/</span> Plan {plan.plan}</p><h1 className="text-[27px] font-semibold leading-tight tracking-[-0.035em] sm:text-[34px]">{PAGE_COPY[view].title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{PAGE_COPY[view].subtitle}</p></div>
             {view === "avance" ? <button type="button" onClick={() => changeView("planificar")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800"><CalendarRange className="size-4" /> Armar mi cuatrimestre <ArrowRight className="size-4" /></button> : null}
           </div>
-          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden"><div className="flex items-center justify-between text-xs"><span className="font-semibold text-slate-700">Hacia tu título</span><span className="text-slate-500">{degreeCredits} de {plan.creditosTitulo} cr · {progressPercent.toFixed(0)}%</span></div><div role="progressbar" aria-label="Créditos completados para el título" aria-valuemin={0} aria-valuemax={plan.creditosTitulo} aria-valuenow={degreeCredits} className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} /><div className="absolute inset-y-0 left-0 rounded-full bg-blue-600" style={{ width: `${progressPercent}%` }} /></div></div>
+          <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-700">Hacia tu título</span>
+              <span className="text-slate-500">{degreeCredits} de {plan.creditosTitulo} cr · {progressPercent.toFixed(0)}%</span>
+            </div>
+            <div role="progressbar" aria-label="Créditos completados para el título" aria-valuemin={0} aria-valuemax={plan.creditosTitulo} aria-valuenow={degreeCredits} className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-600" style={{ width: `${progressPercent}%` }} />
+            </div>
+            {projectedCredits > degreeCredits ? (
+              <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">
+                Llegarías al {projectedPercent.toFixed(0)}% ({projectedCredits} cr) si aprobás lo que tenés en curso y regular.
+              </p>
+            ) : null}
+          </div>
           {storageError ? <div role="alert" className="mb-5 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle className="size-5 shrink-0" /><p>{storageError}</p></div> : null}
           {hasValidationIssues ? <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">El plan tiene {validation.idsDuplicados.length} códigos duplicados y {validation.correlativasInexistentes.length} correlativas sin materia asociada.</div> : null}
 
