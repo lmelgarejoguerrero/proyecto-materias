@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  AlertCircle, ArrowDownToLine, ArrowRight, BookOpenCheck, CalendarRange,
+  AlertCircle, ArrowDownToLine, BookOpenCheck, CalendarRange,
   Check, CheckCircle2, ChevronDown, Clock3, Download, GraduationCap,
   Layers3, Moon, RotateCcw, ShieldCheck, Sun, Undo2, Upload, X,
 } from "lucide-react";
@@ -180,44 +180,64 @@ export function MallaApp() {
   };
 
   const navigation = (mobile = false) => (
-    <nav aria-label={mobile ? "Navegación móvil" : "Secciones principales"} className={mobile ? "grid grid-cols-3 gap-1" : "space-y-2"}>
+    <nav aria-label={mobile ? "Navegación móvil" : "Secciones principales"} className={mobile ? "grid grid-cols-3 gap-1" : "space-y-1"}>
       {VIEWS.map((item) => {
         const Icon = item.icon;
         const active = view === item.id;
-        return <button key={item.id} type="button" onClick={() => changeView(item.id)} aria-current={active ? "page" : undefined}
-          className={`flex w-full items-center gap-3 rounded-xl transition ${mobile ? "min-h-12 justify-center px-2" : "min-h-16 px-3.5 text-left"} ${active ? "bg-blue-700 text-white shadow-sm shadow-blue-700/10" : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"}`}>
-          <Icon className="size-[18px] shrink-0" />
-          <span><span className="block text-xs font-semibold sm:text-sm">{item.label}</span>{!mobile ? <span className={`mt-1 block text-[11px] ${active ? "text-blue-100" : "text-slate-400"}`}>{item.description}</span> : null}</span>
-        </button>;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => changeView(item.id)}
+            aria-current={active ? "page" : undefined}
+            className={`flex w-full items-center gap-3 rounded-[10px] transition-[background-color,color,transform] duration-150 ${mobile ? "min-h-12 justify-center px-2" : "min-h-11 px-3 text-left"} ${active ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block text-sm font-medium">{item.label}</span>
+              {!mobile ? <span className={`mt-0.5 block text-xs ${active ? "text-[var(--color-accent-ink)] opacity-80" : "text-slate-500"}`}>{item.description}</span> : null}
+            </span>
+          </button>
+        );
       })}
     </nav>
   );
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] text-slate-950">
+    <div className="app-shell min-h-screen text-slate-950">
       <a href="#main-content" className="skip-link">Saltar al contenido</a>
-      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-[76px] max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <button type="button" onClick={() => changeView("avance")} className="flex min-w-0 items-center gap-3 rounded-xl text-left">
-            <span className="brand-mark grid size-10 shrink-0 place-items-center rounded-[14px] text-white"><GraduationCap className="size-[22px]" /></span>
-            <span className="min-w-0"><span className="block text-lg font-bold tracking-tight">Mi carrera<span className="text-blue-600">.</span></span><span className="block truncate text-[10px] font-medium tracking-wide text-slate-500 sm:text-[11px]">GESTIÓN DE NEGOCIOS · L20</span></span>
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <button type="button" onClick={() => changeView("avance")} className="flex min-w-0 items-center gap-3 rounded-[10px] text-left">
+            <span className="brand-mark grid size-9 shrink-0 place-items-center rounded-[10px]"><GraduationCap className="size-5" aria-hidden="true" /></span>
+            <span className="min-w-0">
+              <span className="block font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.03em]">
+                Mi carrera<span className="text-[var(--color-accent)]">.</span>
+              </span>
+              <span className="block truncate text-xs text-slate-500">Gestión de Negocios, plan L20</span>
+            </span>
           </button>
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className={`hidden items-center gap-1.5 text-xs sm:inline-flex ${storageError ? "text-amber-800" : "text-slate-500"}`} title="Tus datos se guardan en este navegador. Exportá una copia para llevarlos a otro dispositivo.">
-              {storageError ? <AlertCircle className="size-3.5" /> : <span className="size-1.5 rounded-full bg-emerald-500" />}
-              {storageError ? "Sin guardar" : storageSincronizado ? "Guardado en este dispositivo" : "Cargando progreso…"}
+            <span
+              className={`hidden text-xs sm:inline ${storageError ? "text-amber-800" : "text-slate-500"}`}
+              title="Tus datos se guardan en este navegador. Exportá una copia para llevarlos a otro dispositivo."
+            >
+              {storageError ? "Sin guardar en este dispositivo" : storageSincronizado ? "Guardado en este dispositivo" : "Cargando progreso…"}
             </span>
-            <button type="button" onClick={toggleTheme} aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema" className="grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-slate-400">
-              <Moon className="size-4 dark:hidden" /><Sun className="hidden size-4 dark:block" />
+            <button type="button" onClick={toggleTheme} aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema" className="grid size-10 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 hover:border-slate-400">
+              <Moon className="size-4 dark:hidden" aria-hidden="true" /><Sun className="hidden size-4 dark:block" aria-hidden="true" />
             </button>
             <details ref={menuRef} className="group relative">
-              <summary className="flex min-h-10 list-none items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-slate-400"><span className="sm:hidden">Datos</span><span className="hidden sm:inline">Mis datos</span> <ChevronDown className="size-3.5 transition group-open:rotate-180" /></summary>
-              <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+              <summary className="flex min-h-10 list-none items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-400">
+                <span className="sm:hidden">Datos</span><span className="hidden sm:inline">Mis datos</span>
+                <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="absolute right-0 top-12 z-50 w-64 rounded-[14px] border border-slate-200 bg-white p-2 shadow-[var(--shadow-lift)]">
                 <p className="px-3 py-2 text-xs leading-5 text-slate-500">Tu progreso vive en este navegador. Llevate una copia cuando quieras.</p>
-                <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" /> Descargar copia</button>
-                <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" /> Restaurar copia</button>
+                <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" aria-hidden="true" /> Descargar copia</button>
+                <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" aria-hidden="true" /> Restaurar copia</button>
                 <div className="my-1 border-t border-slate-100" />
-                <button type="button" onClick={() => { closeMenu(); setConfirmation("reset"); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-rose-700 hover:bg-rose-50"><RotateCcw className="size-4" /> Reiniciar estados</button>
+                <button type="button" onClick={() => { closeMenu(); setConfirmation("reset"); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-rose-700 hover:bg-rose-50"><RotateCcw className="size-4" aria-hidden="true" /> Reiniciar estados</button>
               </div>
             </details>
             <input ref={importRef} type="file" accept="application/json,.json" aria-label="Seleccionar copia de seguridad" className="hidden" onChange={importData} />
@@ -226,13 +246,18 @@ export function MallaApp() {
         <div className="border-t border-slate-100 px-3 py-2 lg:hidden">{navigation(true)}</div>
       </header>
 
-      <div className="mx-auto max-w-[1600px] lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="sticky top-[76px] hidden h-[calc(100dvh-76px)] flex-col overflow-y-auto border-r border-slate-200 px-5 py-7 lg:flex">
-          <p className="mb-4 px-3 text-[10px] font-bold tracking-[0.17em] text-slate-400">TU ESPACIO ACADÉMICO</p>
+      <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] flex-col overflow-y-auto border-r border-slate-200 px-4 py-6 lg:flex">
+          <p className="mb-3 px-3 text-xs text-slate-500">Tu espacio académico</p>
           {navigation()}
-          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between"><span className="text-xs font-semibold text-slate-600">Hacia tu título</span><GraduationCap className="size-4 text-blue-600" /></div>
-            <p className="mt-4 text-3xl font-semibold tracking-tight">{progressPercent.toFixed(0)}<span className="ml-0.5 text-lg text-slate-400">%</span></p>
+          <div className="mt-6 border-t border-slate-200 pt-5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-medium text-slate-600">Hacia tu título</span>
+              <GraduationCap className="size-4 text-[var(--color-accent)]" aria-hidden="true" />
+            </div>
+            <p className="mt-3 px-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-[-0.03em] tabular-nums">
+              {progressPercent.toFixed(0)}<span className="ml-0.5 text-lg font-medium text-slate-500">%</span>
+            </p>
             <div
               role="progressbar"
               aria-label="Créditos completados para el título"
@@ -244,21 +269,52 @@ export function MallaApp() {
                   ? `${degreeCredits} de ${plan.creditosTitulo} créditos aprobados (${progressPercent.toFixed(0)}%); ${projectedCredits} créditos (${projectedPercent.toFixed(0)}%) si aprobás lo que tenés en curso y regular`
                   : `${degreeCredits} de ${plan.creditosTitulo} créditos aprobados (${progressPercent.toFixed(0)}%)`
               }
-              className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
+              className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100"
             >
-              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} />
-              <div className="absolute inset-y-0 left-0 rounded-full bg-blue-600 transition-[width]" style={{ width: `${progressPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--color-accent-soft)]" style={{ width: `${projectedPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-[var(--color-accent)] transition-[width] duration-200" style={{ width: `${progressPercent}%` }} />
             </div>
-            <p className="mt-2 text-xs text-slate-500"><strong className="font-semibold text-slate-700">{degreeCredits}</strong> de {plan.creditosTitulo} créditos</p>
-            <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">{projectedCredits > degreeCredits ? `Llegarías al ${projectedPercent.toFixed(0)}% (${projectedCredits} cr) si aprobás lo que tenés en curso y regular.` : "Cada materia aprobada hace crecer tu recorrido."}</p>
+            <p className="mt-2 px-1 text-xs text-slate-500">
+              <strong className="font-medium text-slate-700 tabular-nums">{degreeCredits}</strong> de {plan.creditosTitulo} créditos
+            </p>
+            <p className="mt-3 px-1 text-[11px] leading-5 text-slate-500">
+              {projectedCredits > degreeCredits
+                ? `Llegarías al ${projectedPercent.toFixed(0)}% (${projectedCredits} cr) si aprobás lo que tenés en curso y regular.`
+                : "Cada materia aprobada hace crecer tu recorrido."}
+            </p>
           </div>
-          <div className="mt-auto px-2 pt-8"><ShieldCheck className="mb-2 size-5 text-slate-400" /><p className="text-xs font-medium text-slate-600">Tu plan, siempre a mano</p><p className="mt-1 text-[11px] leading-5 text-slate-500">Guardá una copia de tus materias, electivas y cuatrimestres.</p><button type="button" onClick={exportData} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-blue-700"><ArrowDownToLine className="size-3.5" /> Descargar mi copia</button></div>
+          <div className="mt-auto px-1 pt-8">
+            <ShieldCheck className="mb-2 size-5 text-slate-400" aria-hidden="true" />
+            <p className="text-xs font-medium text-slate-600">Tu plan, siempre a mano</p>
+            <p className="mt-1 text-[11px] leading-5 text-slate-500">Guardá una copia de tus materias, electivas y cuatrimestres.</p>
+            <button type="button" onClick={exportData} className="mt-3 inline-flex min-h-9 items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
+              <ArrowDownToLine className="size-3.5" aria-hidden="true" /> Descargar mi copia
+            </button>
+          </div>
         </aside>
 
-        <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 pb-24 outline-none sm:px-6 sm:py-8 lg:px-8 lg:py-9">
-          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-blue-700">{VIEWS.find((item) => item.id === view)?.label} <span className="mx-1 text-slate-300">/</span> Plan {plan.plan}</p><h1 className="text-[27px] font-semibold leading-tight tracking-[-0.035em] sm:text-[34px]">{PAGE_COPY[view].title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{PAGE_COPY[view].subtitle}</p></div>
-            {view === "avance" ? <button type="button" onClick={() => changeView("planificar")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800"><CalendarRange className="size-4" /> Armar mi cuatrimestre <ArrowRight className="size-4" /></button> : null}
+        <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 pb-24 outline-none sm:px-6 sm:py-8 lg:px-8 lg:py-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-2 text-xs text-slate-500">
+                {VIEWS.find((item) => item.id === view)?.label}
+                <span className="mx-1.5 text-slate-300">/</span>
+                Plan {plan.plan}
+              </p>
+              <h1 className="font-[family-name:var(--font-display)] text-[28px] font-bold leading-[1.05] tracking-[-0.03em] sm:text-[34px]">
+                {PAGE_COPY[view].title}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">{PAGE_COPY[view].subtitle}</p>
+            </div>
+            {view === "avance" ? (
+              <button
+                type="button"
+                onClick={() => changeView("planificar")}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-[background-color,transform] duration-150 hover:bg-[var(--color-accent-deep)] active:translate-y-px"
+              >
+                <CalendarRange className="size-4" aria-hidden="true" /> Armar mi cuatrimestre
+              </button>
+            ) : null}
           </div>
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
             <div className="flex items-center justify-between text-xs">
@@ -278,14 +334,31 @@ export function MallaApp() {
           {storageError ? <div role="alert" className="mb-5 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle className="size-5 shrink-0" /><p>{storageError}</p></div> : null}
           {hasValidationIssues ? <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">El plan tiene {validation.idsDuplicados.length} códigos duplicados y {validation.correlativasInexistentes.length} correlativas sin materia asociada.</div> : null}
 
-          {view === "avance" ? <section aria-label="Resumen de tu carrera" className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {[
-              { label: "Créditos aprobados", value: `${creditosAprobados}`, suffix: "cr", detail: `${courseCount("aprobada")} ${courseCount("aprobada") === 1 ? "materia finalizada" : "materias finalizadas"}`, color: "bg-emerald-50 text-emerald-800", icon: CheckCircle2 },
-              { label: "En curso", value: `${creditosCursando}`, suffix: "cr", detail: `${courseCount("cursando")} ${courseCount("cursando") === 1 ? "materia cursando" : "materias cursando"}`, color: "bg-blue-50 text-blue-800", icon: BookOpenCheck },
-              { label: "Finales pendientes", value: `${courseCount("regular")}`, suffix: "", detail: "materias con cursada aprobada", color: "bg-amber-50 text-amber-800", icon: Clock3 },
-              { label: "Podés cursar", value: `${availableCount}`, suffix: "", detail: "materias con requisitos cumplidos", color: "bg-indigo-50 text-indigo-800", icon: Layers3 },
-            ].map((item) => { const Icon = item.icon; return <div key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-slate-500">{item.label}</p><span className={`grid size-8 shrink-0 place-items-center rounded-lg ${item.color}`}><Icon className="size-4" /></span></div><p className="mt-3 text-3xl font-semibold tracking-tight">{item.value}<span className="ml-1 text-sm font-normal text-slate-400">{item.suffix}</span></p><p className="mt-1 text-[11px] leading-4 text-slate-500">{item.detail}</p></div>; })}
-          </section> : null}
+          {view === "avance" ? (
+            <section aria-label="Resumen de tu carrera" className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-slate-200 bg-slate-200 xl:grid-cols-4">
+              {[
+                { label: "Créditos aprobados", value: `${creditosAprobados}`, suffix: "cr", detail: `${courseCount("aprobada")} ${courseCount("aprobada") === 1 ? "materia finalizada" : "materias finalizadas"}`, icon: CheckCircle2 },
+                { label: "En curso", value: `${creditosCursando}`, suffix: "cr", detail: `${courseCount("cursando")} ${courseCount("cursando") === 1 ? "materia cursando" : "materias cursando"}`, icon: BookOpenCheck },
+                { label: "Finales pendientes", value: `${courseCount("regular")}`, suffix: "", detail: "materias con cursada aprobada", icon: Clock3 },
+                { label: "Podés cursar", value: `${availableCount}`, suffix: "", detail: "materias con requisitos cumplidos", icon: Layers3 },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.label} className="bg-white p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs text-slate-500">{item.label}</p>
+                      <Icon className="size-4 text-[var(--color-accent)]" aria-hidden="true" />
+                    </div>
+                    <p className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-[-0.03em] tabular-nums">
+                      {item.value}
+                      <span className="ml-1 text-sm font-medium text-slate-400">{item.suffix}</span>
+                    </p>
+                    <p className="mt-1 text-[11px] leading-4 text-slate-500">{item.detail}</p>
+                  </div>
+                );
+              })}
+            </section>
+          ) : null}
 
           {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onPlan={() => changeView("planificar")} />
             : view === "minors" ? <MinorsView key={`minors-${dataRevision}`} materias={materias} progreso={progreso} onOpenCourse={setSelectedCourseId} />

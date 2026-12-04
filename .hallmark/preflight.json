@@ -1,0 +1,35 @@
+{
+  "project": "proyecto-materias",
+  "kind": "app-screen",
+  "routes": [
+    {
+      "route": "/",
+      "views": [
+        "avance",
+        "minors",
+        "planificar"
+      ],
+      "type": "app"
+    }
+  ],
+  "preserved": [
+    "src/app/layout.tsx fonts/theme script",
+    "progress/planner/minors localStorage wiring",
+    "hash routing #minors #planificar",
+    "CourseDrawer/Modal handlers",
+    "plan L20 data and minor rules"
+  ],
+  "current_system": {
+    "fonts": "Geist + Geist Mono (next/font)",
+    "tokens": "only --background/--foreground; everything else Tailwind slate/blue literals",
+    "shell": "sticky header + left nav + content",
+    "tells": [
+      "Geist default",
+      "rounded-2xl/3xl card stack",
+      "blue-700 CTA cluster",
+      "tracked uppercase labels",
+      "generic slate dashboard"
+    ]
+  },
+  "introduced_planned": "pending user redesign ask"
+}

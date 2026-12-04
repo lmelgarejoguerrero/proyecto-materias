@@ -124,7 +124,7 @@ export function CourseDrawer({
           </div>
 
           <section>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Tu estado</p>
+            <p className="text-xs font-medium text-slate-500">Tu estado</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-1">
               {ESTADOS.map((item) => {
                 const Icon = item.icon;
@@ -157,7 +157,7 @@ export function CourseDrawer({
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Requisitos</p>
+                <p className="text-xs font-medium text-slate-500">Requisitos</p>
                 <p className="mt-1 text-sm text-slate-700">
                   {materia.creditosRequeridos > 0
                     ? `${materia.creditosRequeridos} créditos aprobados`
@@ -191,11 +191,11 @@ export function CourseDrawer({
             )}
           </section>
 
-          {dependents.length > 0 ? <section><p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Abre camino a {dependents.length} materias</p><p className="mt-2 text-xs leading-5 text-slate-500">Estas materias la tienen como correlativa. Pueden requerir otros créditos o materias.</p><div className="mt-3 space-y-1">{dependents.map((item) => <button key={item.id} type="button" onClick={() => onOpenCourse?.(item.id)} disabled={!onOpenCourse} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-blue-300"><span><span className="mr-2 font-mono text-slate-400">{item.id}</span>{item.nombre}</span><ArrowRight className="size-3.5 shrink-0 text-blue-600" /></button>)}</div></section> : null}
+          {dependents.length > 0 ? <section><p className="text-xs font-medium text-slate-500">Abre camino a {dependents.length} materias</p><p className="mt-2 text-xs leading-5 text-slate-500">Estas materias la tienen como correlativa. Pueden requerir otros créditos o materias.</p><div className="mt-3 space-y-1">{dependents.map((item) => <button key={item.id} type="button" onClick={() => onOpenCourse?.(item.id)} disabled={!onOpenCourse} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-blue-300"><span><span className="mr-2 font-mono text-slate-400">{item.id}</span>{item.nombre}</span><ArrowRight className="size-3.5 shrink-0 text-blue-600" /></button>)}</div></section> : null}
 
           {(materia.minorTags?.length ?? 0) > 0 ? (
             <section>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Aporta a</p>
+              <p className="text-xs font-medium text-slate-500">Aporta a</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {materia.minorTags?.map((minor) => (
                   <span

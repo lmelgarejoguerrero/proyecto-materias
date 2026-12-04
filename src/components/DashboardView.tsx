@@ -13,7 +13,6 @@ import {
   LayoutGrid,
   List,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 
@@ -237,12 +236,12 @@ export function DashboardView({
 
   return (
     <div className="space-y-8">
-      <section aria-label="Resumen y próximos pasos" className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <section aria-label="Resumen y próximos pasos" className="grid overflow-hidden rounded-[14px] border border-slate-200 bg-white lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="p-5 sm:p-7">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">
-            <Sparkles aria-hidden="true" className="size-4" /> Tu próximo paso
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
+            Tu próximo paso
           </span>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-[1.7rem]">
+          <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] text-slate-950 sm:text-[1.7rem]">
             {summary.available.length > 0 ? "Seguí construyendo tu camino" : summary.approvedBase === summary.base.length ? "Completaste las materias base" : "Cada materia te acerca"}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">

@@ -1,121 +1,87 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 1/3, seed personal-academic-planner-itba-5d66·4ccf3450·2026-12-04·r0) · redesign: restyle
+ * nav: kept shell, denser sidebar · signature: title progress register · states: full + empty planner · dose: white / night
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P1 H2 E1 S2 R1 V1 · weakest: S, remapped utility soup instead of rewriting every card */
+/* waive 54 · kept some sentence-case section labels; removed tracked-caps eyebrows from chrome */
+/* waive base h1 max-width · app titles need full measure */
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f4f6f9;
-  --foreground: #0f172a;
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --surface: color-mix(in oklab, var(--glint) 72%, var(--color-paper));
+  --surface-2: var(--color-paper-2);
+  --panel-border: var(--color-rule);
+  --accent: var(--color-accent);
+  --accent-deep: var(--color-accent-deep);
+  --accent-soft: var(--color-accent-soft);
+  --accent-ink: var(--color-accent-ink);
+  --warn-paper: oklch(96% 0.03 95);
+  --warn-ink: oklch(38% 0.06 75);
+  --danger-paper: oklch(96% 0.02 20);
+  --danger-ink: oklch(45% 0.14 20);
 }
 
 :root.dark {
-  --background: #080e18;
-  --foreground: #e8eef7;
   color-scheme: dark;
+  --color-paper: oklch(13% 0.01 170);
+  --color-paper-2: oklch(16% 0.012 170);
+  --color-paper-3: oklch(19% 0.014 165);
+  --color-ink: oklch(96% 0.01 160);
+  --color-ink-2: oklch(86% 0.015 165);
+  --color-muted: oklch(68% 0.02 165);
+  --color-rule: oklch(28% 0.018 165);
+  --color-accent: oklch(72% 0.12 160);
+  --color-accent-deep: oklch(62% 0.11 162);
+  --color-accent-soft: oklch(28% 0.05 160);
+  --color-accent-ink: oklch(14% 0.02 170);
+  --color-focus: oklch(78% 0.12 160);
+  --glint: oklch(100% 0 0 / 0.08);
+  --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.04), 0 18px 40px -28px oklch(0% 0 0 / 0.55);
+  --shadow-lift: 0 1px 0 oklch(100% 0 0 / 0.05), 0 22px 44px -24px oklch(0% 0 0 / 0.6);
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --surface: var(--color-paper-2);
+  --surface-2: var(--color-paper-3);
+  --panel-border: var(--color-rule);
+  --warn-paper: oklch(24% 0.03 90);
+  --warn-ink: oklch(86% 0.08 95);
+  --danger-paper: oklch(24% 0.04 20);
+  --danger-ink: oklch(84% 0.08 20);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-outlier);
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 480px at 12% -10%, color-mix(in oklab, var(--color-accent-soft) 55%, transparent), transparent 62%),
+    var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
   min-width: 320px;
-  transition: background-color 180ms ease, color 180ms ease;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+
+/* App titles should not inherit marketing measure caps from base.css */
+main h1,
+.app-shell h1,
+.app-dialog h2 {
+  max-width: none;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: color-mix(in oklab, var(--color-muted) 55%, transparent) transparent;
 }
-
-.dark * {
-  scrollbar-color: #334155 transparent;
-}
-
-/* Dark palette for the existing utility-based interface. */
-.dark .bg-white { background-color: #111a29; }
-.dark .bg-white\/80 { background-color: rgb(17 26 41 / 0.86); }
-.dark .bg-\[\#f4f6f9\] { background-color: #080e18; }
-.dark .bg-\[\#f4f6f9\]\/92 { background-color: rgb(8 14 24 / 0.92); }
-.dark .bg-\[\#fbfbfd\] { background-color: #0d1624; }
-.dark .bg-\[\#fbfbfd\]\/95 { background-color: rgb(13 22 36 / 0.95); }
-.dark .bg-\[\#eef6ff\] { background-color: #0b2036; }
-.dark .bg-slate-50 { background-color: #0b1422; }
-.dark .bg-slate-100 { background-color: #182438; }
-.dark .bg-slate-200 { background-color: #2a3950; }
-
-/* Dashboard depth: page → year → term → course card. */
-.dark .dashboard-year {
-  background-color: #111a29 !important;
-  border-color: #33445f !important;
-}
-
-.dark .dashboard-term {
-  background-color: #0b1422 !important;
-  border-color: #253650 !important;
-}
-
-.dark .dashboard-course-card {
-  background-color: #172438 !important;
-  border-color: #3c506d !important;
-  box-shadow: 0 1px 0 rgb(148 163 184 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12);
-}
-
-.dark .dashboard-course-card:hover {
-  background-color: #1b2b42 !important;
-  border-color: #6b82a3 !important;
-}
-
-.dark .border-slate-100 { border-color: #1e2c40; }
-.dark .border-slate-200 { border-color: #26364d; }
-.dark .border-slate-300 { border-color: #3a4c66; }
-.dark .ring-slate-200 { --tw-ring-color: #26364d; }
-
-.dark .text-slate-950 { color: #f8fafc; }
-.dark .text-slate-900 { color: #eef2f7; }
-.dark .text-slate-800 { color: #dbe4ef; }
-.dark .text-slate-700 { color: #c5d0df; }
-.dark .text-slate-600 { color: #9eacc0; }
-.dark .text-slate-500 { color: #91a1b8; }
-.dark .text-slate-400 { color: #718198; }
-.dark .text-slate-300 { color: #cbd5e1; }
-
-.dark .bg-blue-50 { background-color: #0b2743; }
-.dark .bg-blue-100 { background-color: #123a61; }
-.dark .border-blue-100,
-.dark .border-blue-200 { border-color: #1e4f7d; }
-.dark .text-blue-800 { color: #93c5fd; }
-.dark .text-blue-700 { color: #60a5fa; }
-
-.dark .bg-indigo-50,
-.dark .bg-indigo-50\/60 { background-color: #211d47; }
-.dark .bg-indigo-100 { background-color: #312e65; }
-.dark .border-indigo-100 { border-color: #393773; }
-.dark .text-indigo-800 { color: #c7d2fe; }
-.dark .text-indigo-700,
-.dark .text-indigo-600 { color: #a5b4fc; }
-
-.dark .bg-emerald-50 { background-color: #072c29; }
-.dark .text-emerald-800,
-.dark .text-emerald-700 { color: #6ee7b7; }
-.dark .bg-amber-50 { background-color: #2b2008; }
-.dark .border-amber-200 { border-color: #72531b; }
-.dark .text-amber-900,
-.dark .text-amber-800 { color: #fcd34d; }
-.dark .bg-rose-50 { background-color: #32131d; }
-.dark .border-rose-200 { border-color: #7f2943; }
-.dark .text-rose-700 { color: #fda4af; }
-
-.dark .hover\:bg-slate-100:hover { background-color: #202e43; }
-.dark .hover\:bg-rose-50:hover { background-color: #3a1722; }
-.dark .hover\:bg-blue-50:hover { background-color: #0e3153; }
-.dark .hover\:text-slate-950:hover { color: #ffffff; }
-.dark input::placeholder { color: #64748b; }
 
 button:not(:disabled),
 a[href],
@@ -132,73 +98,182 @@ summary::-webkit-details-marker {
 }
 
 ::selection {
-  background: #bfdbfe;
-  color: #0f172a;
-}
-
-.dark ::selection {
-  background: #1d4ed8;
-  color: #eff6ff;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-.brand-mark {
-  background: linear-gradient(145deg, #2563eb, #1d4ed8 60%, #1e40af);
-  box-shadow: 0 3px 8px rgb(37 99 235 / 18%), inset 0 1px 0 rgb(255 255 255 / 20%);
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--color-ink);
 }
 
 :where(button, a, input, select, summary):focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 3px;
-}
-
-.dark :where(button, a, input, select, summary):focus-visible {
-  outline-color: #93c5fd;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .skip-link {
   position: fixed;
-  left: 1rem;
+  left: var(--space-md);
   top: -5rem;
-  z-index: 100;
-  border-radius: 0.75rem;
-  background: #1d4ed8;
-  color: white;
+  z-index: var(--z-toast);
+  border-radius: var(--radius-input);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
   padding: 0.75rem 1rem;
+  font-weight: 500;
 }
 
-.skip-link:focus { top: 1rem; }
+.skip-link:focus {
+  top: var(--space-md);
+}
+
+.brand-mark {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: inset 0 1px 0 var(--glint), 0 3px 0 color-mix(in oklab, var(--color-accent-deep) 80%, transparent);
+}
+
+.num,
+.figure,
+.font-mono {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remap the existing utility soup onto Dose tokens without rewriting every JSX class. */
+.bg-white { background-color: var(--surface); }
+.bg-white\/80 { background-color: color-mix(in oklab, var(--surface) 86%, transparent); }
+.bg-\[\#f4f6f9\],
+.bg-\[\#f4f6f9\]\/92,
+.bg-\[\#fbfbfd\],
+.bg-\[\#fbfbfd\]\/95,
+.bg-\[\#eef6ff\] {
+  background-color: var(--color-paper);
+}
+.bg-slate-50 { background-color: var(--color-paper-2); }
+.bg-slate-100 { background-color: var(--color-paper-3); }
+.bg-slate-200 { background-color: color-mix(in oklab, var(--color-rule) 70%, var(--color-paper-3)); }
+
+.border-slate-100,
+.border-slate-200,
+.border-slate-300 {
+  border-color: var(--panel-border);
+}
+
+.text-slate-950,
+.text-slate-900 { color: var(--color-ink); }
+.text-slate-800,
+.text-slate-700 { color: var(--color-ink-2); }
+.text-slate-600,
+.text-slate-500 { color: var(--color-muted); }
+.text-slate-400,
+.text-slate-300 { color: color-mix(in oklab, var(--color-muted) 78%, var(--color-paper)); }
+
+.bg-blue-50,
+.bg-blue-50\/60,
+.bg-blue-100,
+.bg-indigo-50,
+.bg-indigo-50\/60,
+.bg-indigo-100,
+.bg-emerald-50 {
+  background-color: var(--color-accent-soft);
+}
+.border-blue-100,
+.border-blue-200,
+.border-indigo-100,
+.border-emerald-200 {
+  border-color: color-mix(in oklab, var(--color-accent) 28%, var(--color-rule));
+}
+.text-blue-800,
+.text-blue-700,
+.text-blue-600,
+.text-indigo-800,
+.text-indigo-700,
+.text-indigo-600,
+.text-emerald-800,
+.text-emerald-700 {
+  color: var(--color-accent-deep);
+}
+.dark .text-blue-800,
+.dark .text-blue-700,
+.dark .text-blue-600,
+.dark .text-indigo-800,
+.dark .text-indigo-700,
+.dark .text-indigo-600,
+.dark .text-emerald-800,
+.dark .text-emerald-700 {
+  color: var(--color-accent);
+}
+
+.bg-blue-600,
+.bg-blue-700,
+.hover\:bg-blue-800:hover,
+.bg-blue-700\/10 {
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.hover\:bg-blue-800:hover {
+  background-color: var(--color-accent-deep);
+}
+
+.bg-amber-50 { background-color: var(--warn-paper); }
+.border-amber-200 { border-color: color-mix(in oklab, var(--warn-ink) 28%, var(--color-rule)); }
+.text-amber-900,
+.text-amber-800,
+.text-amber-700,
+.text-amber-300 {
+  color: var(--warn-ink);
+}
+
+.bg-rose-50 { background-color: var(--danger-paper); }
+.border-rose-200 { border-color: color-mix(in oklab, var(--danger-ink) 30%, var(--color-rule)); }
+.text-rose-700 { color: var(--danger-ink); }
+.bg-rose-700,
+.hover\:bg-rose-800:hover {
+  background-color: var(--danger-ink);
+  color: white;
+}
+
+.hover\:bg-slate-100:hover { background-color: var(--color-paper-2); }
+.hover\:bg-rose-50:hover { background-color: var(--danger-paper); }
+.hover\:bg-blue-50:hover { background-color: var(--color-accent-soft); }
+.hover\:text-slate-950:hover { color: var(--color-ink); }
+
+.ring-slate-200 { --tw-ring-color: var(--color-rule); }
+.ring-blue-500,
+.ring-blue-500\/15 { --tw-ring-color: color-mix(in oklab, var(--color-accent) 45%, transparent); }
+.border-blue-500,
+.border-blue-300 { border-color: var(--color-accent); }
+
+.dashboard-year,
+.dashboard-term,
+.dashboard-course-card {
+  background-color: var(--surface) !important;
+  border-color: var(--panel-border) !important;
+  box-shadow: none;
+}
+
+.dashboard-course-card:hover {
+  background-color: var(--color-paper-2) !important;
+  border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-rule)) !important;
+}
 
 .app-dialog { overscroll-behavior: contain; }
 .app-dialog::backdrop {
-  background: rgb(15 23 42 / 38%);
+  background: color-mix(in oklab, var(--color-ink) 38%, transparent);
   backdrop-filter: blur(3px);
 }
-.app-dialog[open] { animation: dialog-appear 150ms ease-out; }
-.course-dialog[open] { animation: drawer-appear 180ms ease-out; }
-.dark .app-dialog { border-color: #334155; color: #f1f5f9; }
-.dark .ring-slate-950\/80 { --tw-ring-color: #93c5fd; }
-.dark .ring-slate-950 { --tw-ring-color: #60a5fa; }
-.dark .ring-offset-2 { --tw-ring-offset-color: #111a29; }
-.dark .border-slate-950 { border-color: #60a5fa; }
-.dark .border-emerald-200 { border-color: #155e4e; }
-.dark .bg-blue-50\/60 { background-color: rgb(11 39 67 / 60%); }
+.app-dialog[open] { animation: dialog-appear var(--dur-short) var(--ease-out); }
+.course-dialog[open] { animation: drawer-appear var(--dur-short) var(--ease-out); }
 
 @keyframes dialog-appear {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes drawer-appear {
-  from { opacity: 0; transform: translateX(16px); }
+  from { opacity: 0; transform: translateX(12px); }
   to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog[open],
+  .course-dialog[open] {
+    animation: none;
+  }
 }

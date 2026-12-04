@@ -264,8 +264,8 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700"><Layers3 aria-hidden="true" className="size-4" /> Tu especialización</span>
-            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Dale una dirección a tus electivas.</h2>
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]"><Layers3 aria-hidden="true" className="size-4" /> Tu especialización</span>
+            <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] text-slate-950 sm:text-3xl">Dale una dirección a tus electivas.</h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Para el minor necesitás aprobar sus {OBJETIVO_MINOR} créditos (todas sus materias) y combinarlos con {OBJETIVO_LIBRES} libres. Esos mismos {OBJETIVO_ELECTIVAS_TOTAL} créditos se distribuyen en {OBJETIVO_GESTION} de Gestión y {OBJETIVO_TECNOLOGIA} de Tecnología.</p>
           </div>
           {summary ? (

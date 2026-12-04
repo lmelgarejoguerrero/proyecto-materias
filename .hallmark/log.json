@@ -1,0 +1,29 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "dose",
+  "axes": "light/grotesk-sans/chromatic-green",
+  "hero": "kept",
+  "nav": "kept denser sidebar",
+  "footer": "kept",
+  "imagery": "none",
+  "photos": [],
+  "entry": "Mi carrera academic planner restyle",
+  "fingerprint": "dose-restyle-2026-12-04",
+  "sections": [
+   "chrome",
+   "tokens",
+   "bridge"
+  ],
+  "signature": "title progress register",
+  "waived": [
+   "54 tracked labels in chrome",
+   "base h1 max-width"
+  ],
+  "prompt": "personal academic planner ITBA restyle against AI slop",
+  "date": "2026-12-04"
+ }
+]

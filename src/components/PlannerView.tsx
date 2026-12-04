@@ -439,7 +439,7 @@ export function PlannerView({
       <section className="rounded-[1.75rem] border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Tu ruta</p>
+            <p className="text-xs font-medium text-slate-500">Tu ruta</p>
             <p className="mt-0.5 text-xs text-slate-500">Tu plan se guarda automáticamente en este navegador.</p>
           </div>
           <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 sm:inline">Objetivo · {IDEAL_CREDITS} cr</span>
@@ -481,7 +481,7 @@ export function PlannerView({
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
         <aside className="flex h-fit min-w-0 flex-col rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)]">
-          <label className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500" htmlFor="planner-term">
+          <label className="text-xs font-medium text-slate-500" htmlFor="planner-term">
             Agregar a
           </label>
           <select
@@ -563,7 +563,7 @@ export function PlannerView({
         <section className="min-w-0 rounded-[1.75rem] border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-blue-700">Editando</p>
+              <p className="text-xs font-medium text-[var(--color-accent-deep)]">Editando</p>
               <h3 className="mt-1 text-xl font-semibold text-slate-950">{activeSlot?.label}</h3>
               <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} créditos · {Math.max(0, MAX_CREDITS - activeCredits)} disponibles</p>
             </div>
