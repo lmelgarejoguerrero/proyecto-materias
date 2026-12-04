@@ -18,7 +18,7 @@ import type { EstadoMateria, MateriaPlan, MinorTag, PlanDeEstudio } from "@/type
 const plan = planRaw as PlanDeEstudio;
 const STORAGE_MINORS = "malla-curricular:minors:v1";
 const STORAGE_PLAN_MINORS = "malla-curricular:plan-minors:v1";
-const OBJETIVO_MINOR = 45;
+const OBJETIVO_MINOR = 27;
 
 const ETIQUETA_ESTADO: Record<EstadoMateria, string> = {
   pendiente: "Pendiente",
@@ -553,7 +553,7 @@ export function SeccionMinors() {
                           </div>
                           <p className="mt-1 text-xs text-slate-500">
                             {summary.creditosFaltantes > 0
-                              ? `Te faltan ${summary.creditosFaltantes} cr para cerrar el objetivo de 45.`
+                              ? `Te faltan ${summary.creditosFaltantes} cr para cerrar el objetivo de ${OBJETIVO_MINOR}.`
                               : "Con lo que ya contaste, este minor queda cubierto."}
                           </p>
                         </div>
@@ -736,7 +736,7 @@ export function SeccionMinors() {
                           </div>
                           <p className="mt-2 text-xs text-slate-500">
                             {creditosFaltantes > 0
-                              ? `Faltan ${creditosFaltantes} cr para llegar al objetivo de 45.`
+                              ? `Faltan ${creditosFaltantes} cr para llegar al objetivo de ${OBJETIVO_MINOR}.`
                               : "Con lo que ya tenés y planificaste, este minor queda cubierto."}
                           </p>
                         </div>

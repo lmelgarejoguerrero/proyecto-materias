@@ -9,6 +9,11 @@ import {
   MINOR_LABELS,
   MINOR_OPTIONS,
   MINOR_SIGLAS,
+  OBJETIVO_ELECTIVAS_TOTAL,
+  OBJETIVO_GESTION,
+  OBJETIVO_LIBRES,
+  OBJETIVO_MINOR,
+  OBJETIVO_TECNOLOGIA,
 } from "@/data/minorsMetadata";
 import type { MateriaPlan, MinorTag, ProgresoMaterias } from "@/types/plan";
 
@@ -214,10 +219,10 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
   }, [plannedCourses, progreso, selectedMinor]);
 
   const balances = summary ? [
-    { label: "del minor", value: summary.minor, target: 45 },
-    { label: "libres", value: summary.libres, target: 12 },
-    { label: "de Gestión", value: summary.management, target: 27 },
-    { label: "de Tecnología", value: summary.technology, target: 30 },
+    { label: "del minor", value: summary.minor, target: OBJETIVO_MINOR },
+    { label: "libres", value: summary.libres, target: OBJETIVO_LIBRES },
+    { label: "de Gestión", value: summary.management, target: OBJETIVO_GESTION },
+    { label: "de Tecnología", value: summary.technology, target: OBJETIVO_TECNOLOGIA },
   ] : [];
   const missing = balances.filter((item) => item.value < item.target);
   const excess = balances.filter((item) => item.value > item.target);
@@ -261,11 +266,11 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
           <div>
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700"><Layers3 aria-hidden="true" className="size-4" /> Tu especialización</span>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Dale una dirección a tus electivas.</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Armá una selección con 45 créditos de tu minor y 12 libres. Esos mismos 57 créditos se distribuyen en 27 de Gestión y 30 de Tecnología.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">Para el minor necesitás aprobar sus {OBJETIVO_MINOR} créditos (todas sus materias) y combinarlos con {OBJETIVO_LIBRES} libres. Esos mismos {OBJETIVO_ELECTIVAS_TOTAL} créditos se distribuyen en {OBJETIVO_GESTION} de Gestión y {OBJETIVO_TECNOLOGIA} de Tecnología.</p>
           </div>
           {summary ? (
             <div className="shrink-0 rounded-2xl bg-blue-50 px-5 py-4">
-              <p className="text-3xl font-semibold tabular-nums text-blue-700">{summary.total}<span className="text-lg font-normal text-slate-500"> / 57</span></p>
+              <p className="text-3xl font-semibold tabular-nums text-blue-700">{summary.total}<span className="text-lg font-normal text-slate-500"> / {OBJETIVO_ELECTIVAS_TOTAL}</span></p>
               <p className="mt-1 text-xs text-slate-600">créditos en tu selección</p>
             </div>
           ) : null}
@@ -303,17 +308,17 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
             );
           })}
         </div>
-        {selectedMinor && effectiveIds.size > 0 ? <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-500"><Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" /> Al cambiar de minor conservamos tus materias. Se recalcula cuáles pertenecen a esa línea y cuáles cuentan como libres.</p> : null}
+        <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-500"><Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" /> Los {OBJETIVO_LIBRES} créditos libres pueden ser de cualquier minor o de electivas activas sin línea. Al cambiar de minor conservamos tu selección y recalculamos qué cuenta para la línea y qué queda como libre.</p>
       </section>
 
       {selectedMinor && summary ? (
         <section aria-labelledby="minor-structure">
           <div className="mb-4"><h3 id="minor-structure" className="text-xl font-semibold tracking-tight text-slate-950">El balance de tu plan</h3><p className="mt-1 text-sm text-slate-500">Créditos planificados y aprobados, separados para que sepas qué te falta.</p></div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <ProgressItem label={`Minor · ${MINOR_LABELS[selectedMinor]}`} value={summary.minor} approved={summary.minorApproved} target={45} color={MINOR_COLORES[selectedMinor]} />
-            <ProgressItem label="Electivas libres" value={summary.libres} approved={summary.libresApproved} target={12} color="#64748b" />
-            <ProgressItem label="Gestión" value={summary.management} approved={summary.managementApproved} target={27} color="#0f766e" />
-            <ProgressItem label="Tecnología" value={summary.technology} approved={summary.technologyApproved} target={30} color="#2563eb" />
+            <ProgressItem label={`Minor · ${MINOR_LABELS[selectedMinor]}`} value={summary.minor} approved={summary.minorApproved} target={OBJETIVO_MINOR} color={MINOR_COLORES[selectedMinor]} />
+            <ProgressItem label="Electivas libres" value={summary.libres} approved={summary.libresApproved} target={OBJETIVO_LIBRES} color="#64748b" />
+            <ProgressItem label="Gestión" value={summary.management} approved={summary.managementApproved} target={OBJETIVO_GESTION} color="#0f766e" />
+            <ProgressItem label="Tecnología" value={summary.technology} approved={summary.technologyApproved} target={OBJETIVO_TECNOLOGIA} color="#2563eb" />
           </div>
           <div role="status" aria-live="polite" className={`mt-3 flex items-start gap-3 rounded-xl p-4 text-sm leading-6 ${distributionComplete ? "bg-emerald-50 text-emerald-800" : excess.length > 0 ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-600"}`}>
             {distributionComplete ? <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" /> : <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}

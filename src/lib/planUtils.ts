@@ -1,3 +1,9 @@
+import {
+  OBJETIVO_GESTION,
+  OBJETIVO_LIBRES,
+  OBJETIVO_MINOR,
+  OBJETIVO_TECNOLOGIA,
+} from "@/data/minorsMetadata";
 import type {
   EstadoMateria,
   EstadoVisualMateria,
@@ -220,13 +226,13 @@ export function calcularProgresoMinor(
   return {
     minorTag: minor,
     minorAprobado,
-    objetivoMinor: 45,
+    objetivoMinor: OBJETIVO_MINOR,
     gestionAprobado,
-    objetivoGestion: 27,
+    objetivoGestion: OBJETIVO_GESTION,
     tecnologiaAprobado,
-    objetivoTecnologia: 30,
+    objetivoTecnologia: OBJETIVO_TECNOLOGIA,
     libresAprobado,
-    objetivoLibres: 12,
+    objetivoLibres: OBJETIVO_LIBRES,
   };
 }
 

@@ -68,7 +68,9 @@
       "cuatrimestre": 2,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["71.30"],
+      "correlativas": [
+        "71.30"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -78,7 +80,9 @@
       "cuatrimestre": 2,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["81.07"],
+      "correlativas": [
+        "81.07"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -88,7 +92,10 @@
       "cuatrimestre": 2,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["71.30", "81.06"],
+      "correlativas": [
+        "71.30",
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -128,7 +135,11 @@
       "cuatrimestre": 3,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["81.11", "81.07", "93.21"],
+      "correlativas": [
+        "81.11",
+        "81.07",
+        "93.21"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -138,7 +149,9 @@
       "cuatrimestre": 3,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["93.20"],
+      "correlativas": [
+        "93.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -148,7 +161,10 @@
       "cuatrimestre": 3,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["71.30", "71.20"],
+      "correlativas": [
+        "71.30",
+        "71.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -158,7 +174,9 @@
       "cuatrimestre": 3,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.06"],
+      "correlativas": [
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -168,7 +186,10 @@
       "cuatrimestre": 3,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["71.20", "93.20"],
+      "correlativas": [
+        "71.20",
+        "93.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -178,7 +199,9 @@
       "cuatrimestre": 4,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["93.20"],
+      "correlativas": [
+        "93.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -188,7 +211,10 @@
       "cuatrimestre": 4,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["94.60", "94.61"],
+      "correlativas": [
+        "94.60",
+        "94.61"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -198,7 +224,10 @@
       "cuatrimestre": 4,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["81.06", "71.20"],
+      "correlativas": [
+        "81.06",
+        "71.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -208,7 +237,9 @@
       "cuatrimestre": 4,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["71.20"],
+      "correlativas": [
+        "71.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -218,7 +249,9 @@
       "cuatrimestre": 4,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["94.61"],
+      "correlativas": [
+        "94.61"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -238,7 +271,10 @@
       "cuatrimestre": 5,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["93.39", "81.06"],
+      "correlativas": [
+        "93.39",
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -248,7 +284,11 @@
       "cuatrimestre": 5,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.11", "61.82", "61.87"],
+      "correlativas": [
+        "81.11",
+        "61.82",
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -258,7 +298,11 @@
       "cuatrimestre": 5,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.32", "71.88", "81.53"],
+      "correlativas": [
+        "81.32",
+        "71.88",
+        "81.53"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -268,7 +312,9 @@
       "cuatrimestre": 5,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.06"],
+      "correlativas": [
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -278,7 +324,10 @@
       "cuatrimestre": 6,
       "creditos": 6,
       "creditosRequeridos": 0,
-      "correlativas": ["93.39", "81.06"],
+      "correlativas": [
+        "93.39",
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -288,7 +337,9 @@
       "cuatrimestre": 6,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.20"],
+      "correlativas": [
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -298,7 +349,9 @@
       "cuatrimestre": 6,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.47"],
+      "correlativas": [
+        "81.47"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -308,7 +361,10 @@
       "cuatrimestre": 6,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.11", "81.29"],
+      "correlativas": [
+        "81.11",
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -318,7 +374,9 @@
       "cuatrimestre": 6,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -328,7 +386,10 @@
       "cuatrimestre": 7,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.57", "81.29"],
+      "correlativas": [
+        "81.57",
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "obligatoria"
     },
@@ -354,11 +415,13 @@
     },
     {
       "id": "10.09",
-      "nombre": "Formacion para Emprendedores",
+      "nombre": "Formación para Emprendedores",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["94.40"],
+      "correlativas": [
+        "94.40"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -368,7 +431,9 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.82"],
+      "correlativas": [
+        "61.82"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -388,23 +453,29 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["93.39", "81.06"],
+      "correlativas": [
+        "93.39",
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "11.84",
-      "nombre": "Gestion de Proyectos",
+      "nombre": "Gestión de Proyectos",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["93.39", "81.06"],
+      "correlativas": [
+        "93.39",
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "14.24",
-      "nombre": "La Evolucion de la Calidad y la Mejora Continua",
+      "nombre": "La Evolución de la Calidad y la Mejora Continua",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -454,7 +525,7 @@
     },
     {
       "id": "14.95",
-      "nombre": "Economia de la Innovacion y la Produccion",
+      "nombre": "Economía de la Innovación y la Producción",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -474,7 +545,7 @@
     },
     {
       "id": "14.97",
-      "nombre": "Diseno Circular: Sustentabilidad e innovacion en la Cadena de Valor",
+      "nombre": "Diseño Circular: Sustentabilidad e Innovación en la Cadena de Valor.",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -488,7 +559,9 @@
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
-      "correlativas": ["94.64"],
+      "correlativas": [
+        "94.64"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -508,13 +581,15 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["11.83"],
+      "correlativas": [
+        "11.83"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "17.22",
-      "nombre": "Calculo de Huella de Carbono en Organizaciones",
+      "nombre": "Cálculo de Huella de Carbono en Organizaciones",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 96,
@@ -534,11 +609,15 @@
     },
     {
       "id": "61.02",
-      "nombre": "Economia del Mercado Laboral",
+      "nombre": "Economía del Mercado Laboral",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["61.82", "61.81", "94.27"],
+      "correlativas": [
+        "61.81",
+        "61.82",
+        "94.27"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -548,13 +627,15 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.82"],
+      "correlativas": [
+        "61.82"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.05",
-      "nombre": "Economia de la Salud",
+      "nombre": "Economía de la Salud",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -568,7 +649,9 @@
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
-      "correlativas": ["61.12"],
+      "correlativas": [
+        "61.12"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -578,7 +661,9 @@
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 0,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -588,67 +673,84 @@
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 0,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.13",
-      "nombre": "Practica Contractual",
+      "nombre": "Práctica Contractual",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 0,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.14",
-      "nombre": "Economia Internacional Real",
+      "nombre": "Economía Internacional Real",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.82", "61.12"],
+      "correlativas": [
+        "61.82",
+        "61.12"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.15",
-      "nombre": "Economia Internacional Monetaria",
+      "nombre": "Economía Internacional Monetaria",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.82", "61.12"],
+      "correlativas": [
+        "61.82",
+        "61.12"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.30",
-      "nombre": "Econometria Aplicada",
+      "nombre": "Econometría Aplicada",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["93.39", "61.82"],
+      "correlativas": [
+        "93.39",
+        "61.82"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.34",
-      "nombre": "Valuacion de Empresas",
+      "nombre": "Valuación de Empresas",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
-      "correlativas": ["61.12"],
+      "correlativas": [
+        "61.12"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "61.88",
-      "nombre": "Derecho Publico y Privado II",
+      "nombre": "Derecho Público y Privado II",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -658,7 +760,10 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.26", "61.87"],
+      "correlativas": [
+        "81.26",
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -668,17 +773,22 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["61.12"],
+      "correlativas": [
+        "61.12"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.04",
-      "nombre": "Teoria de Juegos y Estrategia",
+      "nombre": "Teoría de Juegos y Estrategia",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.82", "61.81"],
+      "correlativas": [
+        "61.82",
+        "61.81"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -708,13 +818,15 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.53"],
+      "correlativas": [
+        "81.53"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.16",
-      "nombre": "Negociacion",
+      "nombre": "Negociación",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -724,7 +836,7 @@
     },
     {
       "id": "81.17",
-      "nombre": "Finanzas y Programacion",
+      "nombre": "Finanzas y Programación",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -734,17 +846,19 @@
     },
     {
       "id": "81.18",
-      "nombre": "Taller de Simulacion Comercial",
+      "nombre": "Taller de Simulación Comercial",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.20"],
+      "correlativas": [
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.24",
-      "nombre": "Internacionalizacion de la Empresa",
+      "nombre": "Internacionalización de la Empresa",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -774,31 +888,37 @@
     },
     {
       "id": "81.46",
-      "nombre": "Auditoria General y de sistemas",
+      "nombre": "Auditoría General y de Sistemas",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.29"],
+      "correlativas": [
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.49",
-      "nombre": "Branding y Comunicacion",
+      "nombre": "Branding y Comunicación",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.20"],
+      "correlativas": [
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.51",
-      "nombre": "Gestion de Empresas Familiares",
+      "nombre": "Gestión de Empresas Familiares",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.06"],
+      "correlativas": [
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -808,57 +928,70 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.29"],
+      "correlativas": [
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.59",
-      "nombre": "Gestion de Servicios",
+      "nombre": "Gestión de Servicios",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.29"],
+      "correlativas": [
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.64",
-      "nombre": "Gestion y Sistemas de informacion de la Logistica Internacional",
+      "nombre": "Gestión y Sistemas de Información de la Logística Internacional",
       "cuatrimestre": 9,
       "creditos": 6,
       "creditosRequeridos": 48,
-      "correlativas": ["11.83"],
+      "correlativas": [
+        "11.83"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.65",
-      "nombre": "Logistica Internacional",
+      "nombre": "Logística Internacional",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["11.83"],
+      "correlativas": [
+        "11.83"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.66",
-      "nombre": "Logistica Internacional Aplicada",
+      "nombre": "Logística Internacional Aplicada",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["11.83", "81.26"],
+      "correlativas": [
+        "11.83",
+        "81.26"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "81.67",
-      "nombre": "Logistica E-commerce",
+      "nombre": "Logística E-commerce",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["11.83"],
+      "correlativas": [
+        "11.83"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -868,7 +1001,9 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.20"],
+      "correlativas": [
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -884,11 +1019,13 @@
     },
     {
       "id": "81.86",
-      "nombre": "Gestion de la Experiencia del Usuario (CX, UX, UI)",
+      "nombre": "Gestión de la Experiencia del Usuario (CX, UX, UI)",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.29"],
+      "correlativas": [
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -904,7 +1041,7 @@
     },
     {
       "id": "82.80",
-      "nombre": "Serv. de Exc. Lean aplic. a los Serv y Princ. de Lean Office",
+      "nombre": "Servicios de excelencia. Lean aplicado a los Servicios y principios de Lean Office",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -914,7 +1051,7 @@
     },
     {
       "id": "82.88",
-      "nombre": "Estudio de Casos con Grandes Volumenes de Datos",
+      "nombre": "Estudio de Casos con Grandes Volúmenes de Datos",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -954,7 +1091,7 @@
     },
     {
       "id": "82.93",
-      "nombre": "Diseno de Producto",
+      "nombre": "Diseño de Producto",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -994,7 +1131,7 @@
     },
     {
       "id": "82.97",
-      "nombre": "Introduccion a Estrategia",
+      "nombre": "Introducción a Estrategia",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1004,7 +1141,7 @@
     },
     {
       "id": "82.98",
-      "nombre": "Introduccion a la Consultoria",
+      "nombre": "Introducción a la Consultoría",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1014,7 +1151,7 @@
     },
     {
       "id": "82.99",
-      "nombre": "Gestion de la Innovacion",
+      "nombre": "Gestión de la Innovación",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1034,7 +1171,7 @@
     },
     {
       "id": "94.09",
-      "nombre": "Cultura, Identidad y Politica",
+      "nombre": "Cultura, Identidad y Política",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -1044,7 +1181,7 @@
     },
     {
       "id": "94.11",
-      "nombre": "Sociologia Politica",
+      "nombre": "Sociología Política",
       "cuatrimestre": 9,
       "creditos": 6,
       "creditosRequeridos": 48,
@@ -1054,11 +1191,13 @@
     },
     {
       "id": "94.13",
-      "nombre": "Gestion de Organizaciones Sociales",
+      "nombre": "Gestión de Organizaciones Sociales",
       "cuatrimestre": 9,
       "creditos": 6,
       "creditosRequeridos": 48,
-      "correlativas": ["81.06"],
+      "correlativas": [
+        "81.06"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -1068,23 +1207,27 @@
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["94.40"],
+      "correlativas": [
+        "94.40"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "94.42",
-      "nombre": "Comunicacion Estrategica",
+      "nombre": "Comunicación Estratégica",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["94.60"],
+      "correlativas": [
+        "94.60"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
     {
       "id": "94.62",
-      "nombre": "Etica en los Negocios",
+      "nombre": "Ética en los Negocios",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -1094,7 +1237,7 @@
     },
     {
       "id": "94.78",
-      "nombre": "Gestion de Capital Emprendedor y Venture Capital",
+      "nombre": "Gestión de Capital Emprendedor y Venture Capital",
       "cuatrimestre": 9,
       "creditos": 1,
       "creditosRequeridos": 96,
@@ -1104,11 +1247,14 @@
     },
     {
       "id": "82.24",
-      "nombre": "Investigacion de mercado",
+      "nombre": "Investigación de mercados",
       "cuatrimestre": 9,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["93.39", "81.20"],
+      "correlativas": [
+        "93.39",
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-gestion"
     },
@@ -1118,7 +1264,11 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.45", "81.28", "93.21"],
+      "correlativas": [
+        "71.45",
+        "81.28",
+        "93.21"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1128,23 +1278,50 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.20"],
+      "correlativas": [
+        "71.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "71.45",
-      "nombre": "Estructura de Datos y Programacion",
+      "nombre": "Estructura de Datos y Programación",
       "cuatrimestre": 10,
       "creditos": 6,
       "creditosRequeridos": 48,
-      "correlativas": ["71.20"],
+      "correlativas": [
+        "71.20"
+      ],
+      "tipoCorrelativa": "cursada",
+      "grupo": "electiva-sistemas-tecnologia"
+    },
+    {
+      "id": "71.72",
+      "nombre": "Computación cuántica para los negocios",
+      "cuatrimestre": 10,
+      "creditos": 1,
+      "creditosRequeridos": 0,
+      "correlativas": [
+        "71.20",
+        "81.57"
+      ],
+      "tipoCorrelativa": "cursada",
+      "grupo": "electiva-sistemas-tecnologia"
+    },
+    {
+      "id": "71.77",
+      "nombre": "Fundamentos de programación y análisis de datos",
+      "cuatrimestre": 10,
+      "creditos": 1,
+      "creditosRequeridos": 75,
+      "correlativas": [],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "71.79",
-      "nombre": "Introduccion a las bases de datos",
+      "nombre": "Introducción a las bases de datos",
       "cuatrimestre": 10,
       "creditos": 6,
       "creditosRequeridos": 48,
@@ -1154,11 +1331,13 @@
     },
     {
       "id": "72.74",
-      "nombre": "Visualizacion de Informacion",
+      "nombre": "Visualización de Información",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.20"],
+      "correlativas": [
+        "71.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1168,7 +1347,19 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.88"],
+      "correlativas": [
+        "71.88"
+      ],
+      "tipoCorrelativa": "cursada",
+      "grupo": "electiva-sistemas-tecnologia"
+    },
+    {
+      "id": "73.83",
+      "nombre": "Gestión estratégica de la Ciberseguridad",
+      "cuatrimestre": 10,
+      "creditos": 1,
+      "creditosRequeridos": 96,
+      "correlativas": [],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1178,7 +1369,9 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["71.22"],
+      "correlativas": [
+        "71.22"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1188,23 +1381,27 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.20"],
+      "correlativas": [
+        "81.20"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.23",
-      "nombre": "Comercio Electronico",
+      "nombre": "Comercio Electrónico",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.53"],
+      "correlativas": [
+        "81.53"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.28",
-      "nombre": "Tecnologias exponenciales",
+      "nombre": "Tecnologías exponenciales",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 120,
@@ -1214,21 +1411,27 @@
     },
     {
       "id": "81.33",
-      "nombre": "Diseno de aplicaciones informaticas",
+      "nombre": "Diseño de aplicaciones informáticas",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.32"],
+      "correlativas": [
+        "81.32"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.38",
-      "nombre": "Integracion de Procesos de Negocios y Aplicaciones Informaticas",
+      "nombre": "Integración de Procesos de Negocios y Aplicaciones Informáticas",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.30", "71.20", "81.29"],
+      "correlativas": [
+        "71.30",
+        "71.20",
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1238,23 +1441,28 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.30"],
+      "correlativas": [
+        "71.30"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.69",
-      "nombre": "Sistemas Integrados de Gestion Empresaria II",
+      "nombre": "Sistemas Integrados de Gestión Empresaria II",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["61.12", "81.68"],
+      "correlativas": [
+        "61.12",
+        "81.68"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.72",
-      "nombre": "Introduccion a la realidad virtual",
+      "nombre": "Introducción a la realidad virtual",
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1264,7 +1472,7 @@
     },
     {
       "id": "81.73",
-      "nombre": "Introduccion a la IOT",
+      "nombre": "Introducción a la IOT",
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1274,7 +1482,7 @@
     },
     {
       "id": "81.74",
-      "nombre": "Introduccion a la realidad aumentada",
+      "nombre": "Introducción a la realidad aumentada",
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1284,7 +1492,7 @@
     },
     {
       "id": "81.75",
-      "nombre": "Fund. del desarrollo de software y analisis de datos en Python",
+      "nombre": "Fundamentos del desarrollo de software y análisis de datos en Python",
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 71,
@@ -1294,17 +1502,20 @@
     },
     {
       "id": "81.76",
-      "nombre": "Tecnologias para las Finanzas",
+      "nombre": "Tecnologías para las Finanzas",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.57", "61.12"],
+      "correlativas": [
+        "61.12",
+        "81.57"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.83",
-      "nombre": "Tecnologia e Innovacion Aplicada a la Industria",
+      "nombre": "Tecnología e Innovación Aplicada a la Industria",
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 48,
@@ -1318,7 +1529,11 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.11", "81.29"],
+      "correlativas": [
+        "81.11",
+        "81.29",
+        "81.68"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1328,13 +1543,16 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.21", "81.29"],
+      "correlativas": [
+        "81.21",
+        "81.29"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "81.87",
-      "nombre": "Taller de Sistemas Integrados de Gestion Empresaria",
+      "nombre": "Taller de Sistemas Integrados de Gestión Empresaria",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -1354,7 +1572,7 @@
     },
     {
       "id": "81.89",
-      "nombre": "Taller de Sistemas Integrados de Gestion Empresaria II",
+      "nombre": "Taller de Sistemas Integrados de Gestión Empresaria II",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
@@ -1368,17 +1586,21 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.38"],
+      "correlativas": [
+        "71.38"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "82.06",
-      "nombre": "Plataformas de Computacion Cognitiva",
+      "nombre": "Plataformas de Computación Cognitiva",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["71.38"],
+      "correlativas": [
+        "71.38"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1388,7 +1610,9 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.53"],
+      "correlativas": [
+        "81.53"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1418,7 +1642,9 @@
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 0,
-      "correlativas": ["81.57"],
+      "correlativas": [
+        "81.57"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1428,17 +1654,24 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["93.39", "81.20", "71.88"],
+      "correlativas": [
+        "93.39",
+        "81.20",
+        "71.88"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
     {
       "id": "94.15",
-      "nombre": "Propiedad Intelectual y Nuevas Tecnologias",
+      "nombre": "Propiedad Intelectual y Nuevas Tecnologías",
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 48,
-      "correlativas": ["81.53", "61.87"],
+      "correlativas": [
+        "81.53",
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1448,7 +1681,9 @@
       "cuatrimestre": 10,
       "creditos": 1,
       "creditosRequeridos": 0,
-      "correlativas": ["61.87"],
+      "correlativas": [
+        "61.87"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-sistemas-tecnologia"
     },
@@ -1458,7 +1693,13 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.48", "11.83", "61.12", "81.57", "81.42"],
+      "correlativas": [
+        "81.48",
+        "11.83",
+        "61.12",
+        "81.57",
+        "81.42"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-proyecto-final"
     },
@@ -1468,7 +1709,13 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.48", "11.83", "61.12", "81.57", "81.42"],
+      "correlativas": [
+        "81.48",
+        "11.83",
+        "61.12",
+        "81.57",
+        "81.42"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-proyecto-final"
     },
@@ -1478,7 +1725,13 @@
       "cuatrimestre": 10,
       "creditos": 3,
       "creditosRequeridos": 0,
-      "correlativas": ["81.48", "11.83", "81.57", "61.12", "81.42"],
+      "correlativas": [
+        "81.48",
+        "11.83",
+        "81.57",
+        "61.12",
+        "81.42"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "electiva-proyecto-final"
     },
@@ -1498,7 +1751,9 @@
       "cuatrimestre": 10,
       "creditos": 0,
       "creditosRequeridos": 0,
-      "correlativas": ["94.90"],
+      "correlativas": [
+        "94.90"
+      ],
       "tipoCorrelativa": "cursada",
       "grupo": "skills-complementarias"
     }

@@ -4,7 +4,7 @@ Tablero personal para organizar la Licenciatura en Gestión de Negocios: materia
 
 ## Qué permite hacer
 
-- **Mi avance:** consultar las 150 materias del catálogo, buscar con o sin tildes, filtrar por estado y alternar tarjetas/lista. El detalle permite cambiar estados, deshacer y navegar por las correlativas.
+- **Mi avance:** consultar las 153 materias del catálogo, buscar con o sin tildes, filtrar por estado y alternar tarjetas/lista. El detalle permite cambiar estados, deshacer y navegar por las correlativas.
 - **Mis electivas:** comparar cuatro minors, conservar la selección al cambiar de línea y ver créditos aprobados, planificados, faltantes y excedentes. La selección sigue visible aunque una materia esté inactiva.
 - **Planificador:** organizar cuatrimestres actuales, futuros e históricos; proyectar requisitos; elegir comisiones; detectar cruces y consultar la semana o una agenda apta para teléfonos.
 - **Mis datos:** descargar y restaurar copias JSON. La importación valida todos los apartados antes de escribir y ofrece un resumen para confirmar.
@@ -37,7 +37,7 @@ El porcentaje del título respeta la distribución del plan: 132 créditos oblig
 
 El estado de próxima habilitación supone regularizar las materias en curso. La proyección del planificador supone aprobar las materias previstas en cuatrimestres anteriores, siempre que sus propios requisitos se cumplan. Las materias del mismo cuatrimestre no se habilitan entre sí.
 
-El minor combina 45 créditos de la línea y 12 libres. Dentro de esos mismos 57 créditos se requieren 27 de Gestión y 30 de Tecnología; no son cuatro totales que se suman.
+El minor combina 27 créditos de la línea (la totalidad de sus materias) y 30 libres. Dentro de esos mismos 57 créditos se requieren 27 de Gestión y 30 de Tecnología; no son cuatro totales que se suman.
 
 ## Guardado y copias
 
