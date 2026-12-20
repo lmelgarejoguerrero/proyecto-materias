@@ -44,7 +44,7 @@
 
   function parseAcademicPeriod(root = document) {
     const text = compact(root.body?.innerText || root.documentElement?.textContent);
-    const match = text.match(/Matriculaci[oó]n\s+(Primer|Segundo|1(?:er|°)?|2(?:do|°)?)\s+Cuat\.?\s*(20\d{2})/i);
+    const match = text.match(/Matriculaci[oó]n\s+(Primer|Segundo|1(?:er|°)?|2(?:do|°)?)\s+Cuat(?:rimestre)?\.?\s*(20\d{2})/i);
     if (!match) return null;
     return {
       year: Number(match[2]),
@@ -100,6 +100,15 @@
     return "";
   }
 
+  function padTime(value) {
+    const [hours, minutes] = compact(value).split(":");
+    return `${hours.padStart(2, "0")}:${minutes}`;
+  }
+
+  function cleanClassroom(value) {
+    return compact(value).replace(/\s*\(\s*\)$/, "");
+  }
+
   function parseMeetings(value) {
     const raw = compact(value);
     const dayPattern = /(Lunes|Martes|Mi[eé]rcoles|Jueves|Viernes|S[aá]bado|Domingo)\s*\(?\s*(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s*\)?/gi;
@@ -112,9 +121,10 @@
       const normalizedDay = comparable(match[1]);
       return {
         day: DAY_NAMES[normalizedDay] || normalizedDay.toUpperCase(),
-        time_from: `${match[2]}:00`,
-        time_to: `${match[3]}:00`,
-        classroom: compact(roomMatch?.[1] || externalRoomMatch?.[1] || ""),
+        // El validador de la web exige HH:MM con hora de dos dígitos.
+        time_from: `${padTime(match[2])}:00`,
+        time_to: `${padTime(match[3])}:00`,
+        classroom: cleanClassroom(roomMatch?.[1] || externalRoomMatch?.[1] || ""),
         building: inferBuilding(segment),
         raw: compact(segment.replace(/^\|\s*/, "").replace(/\|\s*$/, "")),
       };
@@ -134,12 +144,13 @@
         const parsed = parseCourseLabel(cells[courseIndex]?.innerText || cells[courseIndex]?.textContent);
         if (!parsed) continue;
         const scheduleText = compact(cells[scheduleIndex]?.innerText || cells[scheduleIndex]?.textContent);
+        const commissionName = compact(cells[commissionIndex]?.innerText || cells[commissionIndex]?.textContent);
         courses.push({
           ...parsed,
           credits: parsed.credits ?? toInteger(cells[creditsIndex]?.innerText || cells[creditsIndex]?.textContent),
           availability: "requested",
           commissions: [{
-            name: compact(cells[commissionIndex]?.innerText || cells[commissionIndex]?.textContent),
+            name: commissionName || "Sin comisión",
             applicants: null,
             availableSeats: null,
             rawSchedule: scheduleText,
@@ -155,8 +166,9 @@
     const headings = [...root.querySelectorAll("h1, h2, h3, h4, .page-header, .titulo")];
     for (const heading of headings) {
       const text = compact(heading.innerText || heading.textContent);
-      const match = text.match(/Materia:\s*(\d{2}\.\d{2})\s*-\s*(.+)$/i);
-      if (match) return { courseId: match[1], courseName: compact(match[2]) };
+      const match = text.match(/Materia:\s*(.+)$/i);
+      const parsed = match ? parseCourseLabel(match[1]) : null;
+      if (parsed) return parsed;
     }
     return null;
   }

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "import:sga": "node scripts/import-sga-schedules.mjs",
-    "test:extension": "node extension/sga-horarios/parser.test.mjs",
+    "test:extension": "node --test extension/sga-horarios/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs && npm run test:extension",
     "test:progress": "node --test tests/progress.test.mjs",

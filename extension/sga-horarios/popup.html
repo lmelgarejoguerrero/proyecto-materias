@@ -8,13 +8,13 @@
   </head>
   <body>
     <main>
-      <span class="eyebrow">ITBA · uso local</span>
+      <span class="eyebrow">ITBA · SGA</span>
       <h1>Exportar horarios del SGA</h1>
       <p class="intro">Recorre únicamente las materias disponibles. Nunca selecciona comisiones ni confirma una matrícula.</p>
       <section class="status-card" aria-live="polite">
         <div class="status-row"><span id="status-dot" class="status-dot"></span><strong id="status-label">Lista para comenzar</strong></div>
         <p id="status-detail">Abrí la pantalla de matriculación del SGA.</p>
-        <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+        <div id="progress-track" class="progress" role="progressbar" aria-label="Materias procesadas" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span id="progress-bar"></span></div>
         <p id="progress-label" class="progress-label">0 de 0 materias</p>
       </section>
       <p id="error" class="error" role="alert" hidden></p>
@@ -24,10 +24,15 @@
           <input id="import-key" type="password" autocomplete="off" placeholder="Pegala una sola vez" />
           <button id="save-key" class="secondary compact" type="button">Guardar</button>
         </div>
-        <p id="key-status">Todavía no configurada.</p>
+        <div class="key-meta">
+          <p id="key-status">Todavía no configurada.</p>
+          <button id="clear-key" class="link-button" type="button" hidden>Borrar clave</button>
+        </div>
       </section>
       <div class="actions">
         <button id="start" class="primary" type="button">Actualizar desde el SGA</button>
+        <button id="resume" class="primary" type="button" hidden>Reanudar recorrido</button>
+        <button id="restart" class="secondary" type="button" hidden>Empezar de nuevo</button>
         <button id="stop" class="secondary" type="button" hidden>Detener</button>
         <button id="sync-app" class="secondary" type="button" disabled>Publicar en la web</button>
         <button id="download" class="secondary" type="button" disabled>Descargar copia JSON</button>

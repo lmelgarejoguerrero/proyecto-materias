@@ -6,8 +6,30 @@
   const parser = globalThis.SgaParser;
   if (!parser) return;
 
-  function waitBeforeAction(callback, delay = 900) {
-    window.setTimeout(callback, delay);
+  const pageToken = (() => {
+    try {
+      if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    } catch {
+      // Sin crypto.randomUUID se usa un identificador de documento suficiente para esta pestaña.
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  })();
+
+  let pendingActionTimer = null;
+
+  function cancelScheduledAction() {
+    if (pendingActionTimer !== null) {
+      window.clearTimeout(pendingActionTimer);
+      pendingActionTimer = null;
+    }
+  }
+
+  function scheduleAction(callback, delay = 900) {
+    cancelScheduledAction();
+    pendingActionTimer = window.setTimeout(() => {
+      pendingActionTimer = null;
+      callback();
+    }, delay);
   }
 
   function findElementByText(selector, text) {
@@ -38,49 +60,56 @@
   }
 
   function reportPage() {
-    chrome.runtime.sendMessage({ type: "PAGE_STATE", payload: parser.classifyPage(document) });
+    chrome.runtime.sendMessage({
+      type: "PAGE_STATE",
+      payload: { ...parser.classifyPage(document), pageToken },
+    }).catch(() => {
+      // La extensión pudo recargarse o la pestaña estar cerrándose.
+    });
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message.type === "REQUEST_PAGE_STATE") {
-      sendResponse({ ok: true });
+      sendResponse({ ok: true, pageToken });
       reportPage();
       return;
     }
     if (message.type === "EXPAND_ORIENTATIONS") {
       const control = findElementByText("a, button", "Mostrar los cursos de todas las orientaciones");
       if (!control) {
-        sendResponse({ ok: false, error: "No se encontró el enlace para mostrar todas las orientaciones." });
+        sendResponse({ ok: false, code: "EXPAND_CONTROL_NOT_FOUND", error: "No se encontró el enlace para mostrar todas las orientaciones." });
         return;
       }
-      sendResponse({ ok: true });
+      cancelScheduledAction();
+      sendResponse({ ok: true, pageToken });
       control.click();
       return;
     }
     if (message.type === "OPEN_COURSE") {
       const control = findEnrollmentControl(findCourseRow(message.courseId));
       if (!control) {
-        sendResponse({ ok: false, error: `No se encontró el botón + de ${message.courseId}.` });
+        sendResponse({ ok: false, code: "COURSE_NOT_FOUND", error: `No se encontró el botón + de ${message.courseId}.` });
         return;
       }
-      sendResponse({ ok: true });
-      waitBeforeAction(() => control.click());
+      scheduleAction(() => control.click());
+      sendResponse({ ok: true, pageToken });
       return;
     }
     if (message.type === "RETURN_TO_LIST") {
       const cancel = findElementByText("button, input[type='submit'], input[type='button'], a", "Cancelar");
       if (!cancel) {
-        sendResponse({ ok: false, error: "No se encontró el botón Cancelar. El recorrido se pausó por seguridad." });
+        sendResponse({ ok: false, code: "CANCEL_NOT_FOUND", error: "No se encontró el botón Cancelar. El recorrido se pausó por seguridad." });
         return;
       }
-      sendResponse({ ok: true });
-      waitBeforeAction(() => cancel.click());
+      scheduleAction(() => cancel.click());
+      sendResponse({ ok: true, pageToken });
       return;
     }
     if (message.type === "SAFE_RETURN") {
+      cancelScheduledAction();
       const cancel = findElementByText("button, input[type='submit'], input[type='button'], a", "Cancelar");
-      if (cancel) waitBeforeAction(() => cancel.click(), 200);
-      sendResponse({ ok: true });
+      if (cancel) scheduleAction(() => cancel.click(), 200);
+      sendResponse({ ok: true, pageToken, cancelled: Boolean(cancel) });
     }
   });
 

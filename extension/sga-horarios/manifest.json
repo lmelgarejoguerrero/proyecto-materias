@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ITBA SGA · Exportador de horarios",
   "description": "Exporta localmente materias, comisiones, horarios, aulas y cupos visibles en la matriculación del SGA.",
-  "version": "1.2.0",
-  "permissions": ["storage", "tabs", "scripting"],
+  "version": "1.3.0",
+  "permissions": ["storage", "scripting"],
   "host_permissions": [
     "https://sga.itba.edu.ar/app2/*",
     "https://proyecto-materias.vercel.app/*"
@@ -11,9 +11,21 @@
   "background": {
     "service_worker": "background.js"
   },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_title": "Exportar horarios del SGA",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {
