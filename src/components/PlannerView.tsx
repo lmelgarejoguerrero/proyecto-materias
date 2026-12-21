@@ -1,18 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Clock3,
   ExternalLink,
   Info,
   ListChecks,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
   RotateCcw,
-  RefreshCw,
+  X,
 } from "lucide-react";
 
+import { Modal } from "@/components/Modal";
 import { PlannerSchedule } from "@/components/PlannerSchedule";
 import { parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
 import type { PlannerSlot, PlannerStorage } from "@/lib/plannerUtils";
@@ -84,7 +86,9 @@ export function PlannerView({
   >({});
   const [activeSlotId, setActiveSlotId] = useState(slots[0]?.id ?? "");
   const [activePanel, setActivePanel] = useState<PlannerPanel>("materias");
+  const [addOpen, setAddOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const addSearchRef = useRef<HTMLInputElement>(null);
   const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -401,38 +405,30 @@ export function PlannerView({
           <button type="button" onClick={undoRemove} className="inline-flex min-h-9 items-center gap-1.5 font-bold"><RotateCcw className="size-3.5" /> Deshacer</button>
         </div>
       ) : null}
-      <section className="flex flex-col gap-4 rounded-[14px] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Planificador</h2>
-          <div className="mt-2 flex flex-wrap gap-3 text-xs font-medium">
-            <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-              Horarios CEITBA <ExternalLink className="size-3" />
-            </a>
-            <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-              Reseñas Foro ITBA <ExternalLink className="size-3" />
-            </a>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
+        <p className="text-xs text-slate-500">
+          <strong className="font-semibold text-slate-900">{totals.subjects}</strong> materias
+          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+          <strong className="font-semibold text-slate-900">{totals.credits}</strong> créditos
+          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+          <strong className="font-semibold text-slate-900">{totals.terms}</strong> cuatrimestres
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
+          <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+            Horarios CEITBA <ExternalLink className="size-3" />
+          </a>
+          <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+            Reseñas Foro ITBA <ExternalLink className="size-3" />
+          </a>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            [totals.subjects, "materias"],
-            [totals.credits, "créditos"],
-            [totals.terms, "cuatris"],
-          ].map(([value, label]) => (
-            <div key={label} className="min-w-16 rounded-[10px] bg-slate-100 px-3 py-2.5 text-center">
-              <p className="text-lg font-semibold tabular-nums text-slate-950">{value}</p>
-              <p className="text-[11px] text-slate-500">{label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      </div>
 
       <section className="rounded-[14px] border border-slate-200 bg-white p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-3 px-1">
           <p className="text-sm font-semibold text-slate-950">Cuatrimestres</p>
           <span className="text-xs text-slate-500">Objetivo {IDEAL_CREDITS} cr</span>
         </div>
-        <div className="grid auto-cols-[minmax(11.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1 xl:grid-flow-row xl:grid-cols-6 xl:overflow-visible">
+        <div className="grid auto-cols-[minmax(10.5rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-1 xl:grid-flow-row xl:grid-cols-6 xl:overflow-visible">
           {slots.map((slot) => {
             const credits = creditsBySlot[slot.id] ?? 0;
             const count = plan[slot.id]?.length ?? 0;
@@ -445,7 +441,7 @@ export function PlannerView({
                 onClick={() => selectSlot(slot.id)}
                 disabled={!hydrated}
                 aria-pressed={active}
-                className={`min-h-20 rounded-[10px] border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                className={`min-h-[4.25rem] rounded-[10px] border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                   active
                     ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
                     : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
@@ -467,109 +463,42 @@ export function PlannerView({
         </div>
       </section>
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-[21rem_minmax(0,1fr)]">
-        <aside className="flex h-fit min-w-0 flex-col rounded-[14px] border border-slate-200 bg-white p-4 xl:sticky xl:top-28 xl:max-h-[calc(100vh-8rem)]">
-          <label className="text-xs font-medium text-slate-500" htmlFor="planner-term">
-            Agregar a
-          </label>
-          <select
-            id="planner-term"
-            value={activeSlotId}
-            disabled={!hydrated}
-            onChange={(event) => selectSlot(event.target.value)}
-            className="mt-2 h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-          >
-            {slots.map((slot) => <option key={slot.id} value={slot.id}>{slot.label}</option>)}
-          </select>
-
-          <label className="relative mt-3 block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              aria-label="Buscar materias para agregar al plan"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar por nombre o código"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-            />
-          </label>
-
-          <div className="mt-3 grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Filtrar materias disponibles">
-            <button type="button" onClick={() => setShowAll(false)} aria-pressed={!showAll} className={`min-h-9 rounded-lg px-2 text-xs font-bold ${!showAll ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>
-              Cursables
+      <section className="min-w-0 overflow-hidden rounded-[14px] border border-slate-200 bg-white">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="min-w-0">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-slate-950">{activeSlot?.label}</h2>
+            <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} de {MAX_CREDITS} cr</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setError(null); setAddOpen(true); }}
+              disabled={!hydrated}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+            >
+              <Plus className="size-4" /> Agregar materia
             </button>
-            <button type="button" onClick={() => setShowAll(true)} aria-pressed={showAll} className={`min-h-9 rounded-lg px-2 text-xs font-bold ${showAll ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>
-              Todas
-            </button>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">{available.length} para agregar</p>
-            {search ? <button type="button" onClick={() => setSearch("")} className="text-xs font-bold text-blue-700">Limpiar</button> : null}
-          </div>
-          <p className="mt-2 text-[11px] leading-5 text-slate-500">“Según tu plan” asume aprobar cuatris anteriores; correlativas del mismo cuatri no cuentan.</p>
-          <div className="mt-2 max-h-[32rem] space-y-2 overflow-y-auto pr-1 xl:flex-1">
-            {available.length > 0 ? available.map((materia) => {
-              const readiness = eligibility[materia.id];
-              const ready = readiness?.ready;
-              const exceedsCredits = activeCredits + materia.creditos > MAX_CREDITS;
-              return (
-                <div key={`available-${materia.id}`} className="rounded-[10px] border border-slate-200 bg-white p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-semibold text-slate-500">{materia.id}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${ready ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
-                          {materia.estadoOferta === "inactiva" ? "Oferta inactiva" : ready ? readiness.projected ? "Según tu plan" : "Podés cursar" : "Revisar requisitos"}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
-                      <p className="mt-1 text-xs text-slate-500">{materia.creditos} cr{exceedsCredits ? " · No entra en este cuatri" : ""}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => moveCourse(materia.id, activeSlotId)}
-                      disabled={!hydrated || exceedsCredits}
-                      title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
-                      className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-950 text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
-                      aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
-                    >
-                      <Plus className="size-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            }) : (
-              <div className="rounded-[10px] border border-dashed border-slate-300 px-4 py-6 text-center text-xs text-slate-500">
-                Sin materias. Probá “Todas” o cambiá la búsqueda.
-              </div>
-            )}
-          </div>
-          {error ? <p className="mt-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
-        </aside>
-
-        <section className="min-w-0 rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-slate-950">{activeSlot?.label}</h3>
-              <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} cr · {Math.max(0, MAX_CREDITS - activeCredits)} disponibles</p>
-            </div>
-            <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Vista del cuatrimestre" onKeyDown={(event) => {
-              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-              event.preventDefault();
-              const next = event.key === "Home" ? "materias" : event.key === "End" ? "horario" : activePanel === "materias" ? "horario" : "materias";
-              setActivePanel(next);
-              document.getElementById(`planner-tab-${next}`)?.focus();
-            }}>
+            <div
+              className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 xl:hidden"
+              role="tablist"
+              aria-label="Vista del cuatrimestre"
+              onKeyDown={(event) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === "Home" ? "materias" : event.key === "End" ? "horario" : activePanel === "materias" ? "horario" : "materias";
+                setActivePanel(next);
+                document.getElementById(`planner-tab-${next}`)?.focus();
+              }}
+            >
               <button
                 type="button"
                 role="tab"
                 id="planner-tab-materias"
-                aria-controls="planner-panel"
+                aria-controls="planner-panel-materias"
                 tabIndex={activePanel === "materias" ? 0 : -1}
                 aria-selected={activePanel === "materias"}
                 onClick={() => setActivePanel("materias")}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold ${activePanel === "materias" ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}
+                className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold ${activePanel === "materias" ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}
               >
                 <ListChecks className="size-3.5" /> Materias
               </button>
@@ -577,70 +506,104 @@ export function PlannerView({
                 type="button"
                 role="tab"
                 id="planner-tab-horario"
-                aria-controls="planner-panel"
+                aria-controls="planner-panel-horario"
                 tabIndex={activePanel === "horario" ? 0 : -1}
                 aria-selected={activePanel === "horario"}
                 onClick={() => setActivePanel("horario")}
-                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold ${activePanel === "horario" ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}
+                className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-3 text-xs font-bold ${activePanel === "horario" ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}
               >
                 <Clock3 className="size-3.5" /> Horario
                 {selectedScheduleCount > 0 ? <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] text-blue-700">{selectedScheduleCount}</span> : null}
               </button>
             </div>
           </div>
+        </div>
 
-          {scheduleError && activePanel === "materias" ? <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-900"><span>No pudimos cargar los horarios. Podés seguir planificando.</span><button type="button" onClick={() => setScheduleRequest((current) => current + 1)} disabled={scheduleLoading} className="inline-flex min-h-9 items-center gap-1.5 font-bold disabled:opacity-50"><RefreshCw className="size-3.5" /> Reintentar</button></div> : null}
-          {activeCredits > IDEAL_CREDITS ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Carga alta: superaste la referencia de {IDEAL_CREDITS} créditos. Revisá cuántas horas podés dedicarle a este cuatrimestre.</p> : null}
-          <div className="pt-4" role="tabpanel" id="planner-panel" aria-labelledby={`planner-tab-${activePanel}`}>
-            {activePanel === "horario" ? (
-              <PlannerSchedule
-                events={activeEvents}
-                activeLabel={activeSlot?.label ?? "Cuatrimestre"}
-                subjectsCount={activeCourses.length}
-                selectedCount={selectedScheduleCount}
-                referenceCount={selectedReferenceCount}
-                loading={scheduleLoading}
-                sourceError={scheduleError}
-                onRetry={() => setScheduleRequest((current) => current + 1)}
-                onSelectCourses={() => setActivePanel("materias")}
-              />
-            ) : activeCourses.length > 0 ? (
-              <div className="max-h-[39rem] space-y-2 overflow-y-auto pr-1">
+        {activeCredits > IDEAL_CREDITS ? <p className="mx-4 mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 sm:mx-5">Carga alta: superaste la referencia de {IDEAL_CREDITS} créditos. Revisá cuántas horas podés dedicarle a este cuatrimestre.</p> : null}
+
+        <div className="grid min-w-0 xl:grid-cols-[26rem_minmax(0,1fr)]">
+          <div
+            id="planner-panel-materias"
+            role="tabpanel"
+            aria-label="Materias del cuatrimestre"
+            className={`min-w-0 p-4 sm:p-5 xl:border-r xl:border-slate-200 ${activePanel === "materias" ? "block" : "hidden xl:block"}`}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Materias</h3>
+            </div>
+            {scheduleError ? (
+              <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 xl:hidden">
+                <span>No pudimos cargar los horarios. {scheduleError}</span>
+                <button
+                  type="button"
+                  onClick={() => setScheduleRequest((current) => current + 1)}
+                  disabled={scheduleLoading}
+                  className="inline-flex min-h-9 items-center gap-1.5 font-bold disabled:opacity-50"
+                >
+                  <RefreshCw className="size-3.5" /> Reintentar
+                </button>
+              </div>
+            ) : null}
+            {error && !addOpen ? <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
+            {activeCourses.length > 0 ? (
+              <div className="space-y-2">
                 {activeScheduleRows.map(({ course, offering, isReference }) => {
                   const storedCommission = commissionSelections[activeSlotId]?.[course.id] ?? "";
                   const selectedCommission = offering?.commissions.some((commission) => commission.id === storedCommission) ? storedCommission : "";
                   const readiness = eligibility[course.id];
                   return (
-                    <article key={`${activeSlotId}-${course.id}`} className="grid gap-3 rounded-[10px] border border-slate-200 bg-slate-50 p-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,24rem)_auto] lg:items-center">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[10px] font-bold text-slate-500">{course.id}</span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 shadow-sm">{course.creditos} cr</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${readiness?.ready ? "bg-indigo-100 text-indigo-700" : "bg-amber-50 text-amber-800"}`}>
-                            {readiness?.ready ? readiness.projected ? "Según tu plan" : "Habilitada" : "Revisar requisitos"}
-                          </span>
-                          {course.estadoOferta === "inactiva" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Oferta inactiva</span> : null}
+                    <article key={`${activeSlotId}-${course.id}`} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[10px] font-semibold text-slate-500">{course.id}</span>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm">{course.creditos} cr</span>
+                            {!readiness?.ready ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Revisar requisitos</span> : null}
+                            {course.estadoOferta === "inactiva" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Oferta inactiva</span> : null}
+                          </div>
+                          <h4 className="mt-1 text-sm font-semibold leading-snug text-slate-950">{course.nombre}</h4>
+                          {!readiness?.ready ? <p className="mt-1 text-[11px] leading-5 text-amber-800">{readiness?.missingPrerequisites.length ? `Faltan: ${readiness.missingPrerequisites.map((id) => courseMap.get(id)?.nombre ?? id).join(", ")}. ` : ""}{readiness?.missingCredits ? `Necesitás ${readiness.missingCredits} créditos aprobados más.` : ""}</p> : null}
                         </div>
-                        <h4 className="mt-1.5 text-sm font-semibold leading-snug text-slate-950">{course.nombre}</h4>
-                        {!readiness?.ready ? <p className="mt-1 text-[11px] leading-5 text-amber-800">{readiness?.missingPrerequisites.length ? `Faltan: ${readiness.missingPrerequisites.map((id) => courseMap.get(id)?.nombre ?? id).join(", ")}. ` : ""}{readiness?.missingCredits ? `Necesitás ${readiness.missingCredits} créditos aprobados más.` : ""}</p> : null}
-                        <a
-                          href={foroItbaCourseUrl(course.id, course.nombre)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
-                        >
-                          Ver reseñas y consejos <ExternalLink className="size-3" />
-                        </a>
+                        <div className="flex shrink-0 gap-1">
+                          <a
+                            href={foroItbaCourseUrl(course.id, course.nombre)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            aria-label={`Ver reseñas de ${course.nombre}`}
+                            title="Reseñas en Foro ITBA"
+                          >
+                            <ExternalLink className="size-3.5" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => onOpenCourse(course.id)}
+                            className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            aria-label={`Ver detalle de ${course.nombre}`}
+                            title="Ver detalle"
+                          >
+                            <Info className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeCourse(course.id, activeSlotId)}
+                            className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                            aria-label={`Quitar ${course.nombre} de ${activeSlot?.label}`}
+                            title="Quitar del cuatrimestre"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+                      <div className="mt-3 grid gap-2">
                         <label className="min-w-0">
                           <span className="sr-only">Comisión de {course.nombre}</span>
                           <select
                             value={selectedCommission}
                             onChange={(event) => selectCommission(course.id, event.target.value)}
                             disabled={scheduleLoading || !offering || offering.commissions.length === 0}
-                            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:text-slate-400"
+                            className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:text-slate-400"
                           >
                             <option value="">
                               {scheduleLoading
@@ -667,46 +630,142 @@ export function PlannerView({
                           <select
                             value={activeSlotId}
                             onChange={(event) => moveCourse(course.id, event.target.value)}
-                            className="h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500"
+                            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500"
                           >
                             {slots.map((target) => <option key={target.id} value={target.id}>Mover a {target.shortLabel}</option>)}
                           </select>
                         </label>
-                      </div>
-
-                      <div className="flex gap-2 lg:flex-col">
-                        <button
-                          type="button"
-                          onClick={() => onOpenCourse(course.id)}
-                          className="grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                          aria-label={`Ver detalle de ${course.nombre}`}
-                        >
-                          <Info className="size-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeCourse(course.id, activeSlotId)}
-                          className="grid size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-rose-300 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-                          aria-label={`Quitar ${course.nombre} de ${activeSlot?.label}`}
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
                       </div>
                     </article>
                   );
                 })}
               </div>
             ) : (
-              <div className="grid min-h-[20rem] place-items-center rounded-[10px] border border-dashed border-slate-300 px-6 text-center">
+              <div className="grid min-h-[16rem] place-items-center rounded-xl border border-dashed border-slate-300 px-6 text-center">
                 <div>
                   <p className="text-sm font-semibold text-slate-800">Cuatrimestre vacío</p>
-                  <p className="mt-1 text-xs text-slate-500">Agregá materias con + y elegí la comisión.</p>
+                  <p className="mt-1 text-xs text-slate-500">Agregá materias y elegí la comisión.</p>
                 </div>
               </div>
             )}
           </div>
-        </section>
-      </div>
+
+          <div
+            id="planner-panel-horario"
+            role="tabpanel"
+            aria-label="Horario del cuatrimestre"
+            className={`min-w-0 p-4 sm:p-5 ${activePanel === "horario" ? "block" : "hidden xl:block"}`}
+          >
+            <PlannerSchedule
+              events={activeEvents}
+              activeLabel={activeSlot?.label ?? "Cuatrimestre"}
+              subjectsCount={activeCourses.length}
+              selectedCount={selectedScheduleCount}
+              referenceCount={selectedReferenceCount}
+              loading={scheduleLoading}
+              sourceError={scheduleError}
+              onRetry={() => setScheduleRequest((current) => current + 1)}
+              onSelectCourses={() => setActivePanel("materias")}
+            />
+          </div>
+        </div>
+      </section>
+
+      <Modal
+        open={addOpen}
+        onClose={() => { setAddOpen(false); setError(null); }}
+        labelledBy="add-course-title"
+        initialFocusRef={addSearchRef}
+        className="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-3xl p-0"
+      >
+        <div className="flex max-h-[85dvh] flex-col">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div>
+              <h2 id="add-course-title" className="text-xl font-semibold text-slate-950">Agregar materia</h2>
+              <p className="mt-1 text-xs text-slate-500">{activeSlot?.label}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setAddOpen(false); setError(null); }}
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              aria-label="Cerrar"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+
+          <div className="shrink-0 space-y-3 border-b border-slate-200 px-5 py-4">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <input
+                ref={addSearchRef}
+                type="search"
+                aria-label="Buscar materias para agregar al plan"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar por nombre o código"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Filtrar materias disponibles">
+                <button type="button" onClick={() => setShowAll(false)} aria-pressed={!showAll} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${!showAll ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>
+                  Cursables
+                </button>
+                <button type="button" onClick={() => setShowAll(true)} aria-pressed={showAll} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${showAll ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>
+                  Todas
+                </button>
+              </div>
+              <div className="flex items-center gap-3">
+                <p className="text-xs font-semibold text-slate-500">{available.length} para agregar</p>
+                {search ? <button type="button" onClick={() => setSearch("")} className="text-xs font-bold text-blue-700">Limpiar</button> : null}
+              </div>
+            </div>
+            <p className="text-[11px] leading-5 text-slate-500">“Según tu plan” asume aprobar cuatris anteriores; correlativas del mismo cuatri no cuentan.</p>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            {error ? <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
+            {available.length > 0 ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {available.map((materia) => {
+                  const readiness = eligibility[materia.id];
+                  const ready = readiness?.ready;
+                  const exceedsCredits = activeCredits + materia.creditos > MAX_CREDITS;
+                  return (
+                    <div key={`available-${materia.id}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[10px] font-semibold text-slate-500">{materia.id}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${ready ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
+                            {materia.estadoOferta === "inactiva" ? "Oferta inactiva" : ready ? readiness.projected ? "Según tu plan" : "Podés cursar" : "Revisar requisitos"}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
+                        <p className="mt-1 text-xs text-slate-500">{materia.creditos} cr{exceedsCredits ? " · No entra en este cuatri" : ""}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => moveCourse(materia.id, activeSlotId)}
+                        disabled={!hydrated || exceedsCredits}
+                        title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
+                        className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                        aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
+                      >
+                        <Plus className="size-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs text-slate-500">
+                Sin materias. Probá “Todas” o cambiá la búsqueda.
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

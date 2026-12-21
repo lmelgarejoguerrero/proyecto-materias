@@ -139,6 +139,7 @@ summary::-webkit-details-marker {
 /* Remap the existing utility soup onto Dose tokens without rewriting every JSX class. */
 .bg-white { background-color: var(--surface); }
 .bg-white\/80 { background-color: color-mix(in oklab, var(--surface) 86%, transparent); }
+.bg-white\/90 { background-color: color-mix(in oklab, var(--surface) 90%, transparent); }
 .bg-\[\#f4f6f9\],
 .bg-\[\#f4f6f9\]\/92,
 .bg-\[\#fbfbfd\],
@@ -213,6 +214,7 @@ summary::-webkit-details-marker {
 }
 
 .bg-amber-50 { background-color: var(--warn-paper); }
+.bg-amber-100 { background-color: var(--warn-paper); }
 .border-amber-200 { border-color: color-mix(in oklab, var(--warn-ink) 28%, var(--color-rule)); }
 .text-amber-900,
 .text-amber-800,

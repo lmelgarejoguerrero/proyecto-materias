@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
   className?: string;
+  initialFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
 /** Native dialogs keep keyboard focus inside, make the background inert and restore focus. */
-export function Modal({ open, onClose, labelledBy, className = "", children }: ModalProps) {
+export function Modal({ open, onClose, labelledBy, className = "", initialFocusRef, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -19,12 +20,14 @@ export function Modal({ open, onClose, labelledBy, className = "", children }: M
     if (!dialog || !open) return;
     const overflow = document.body.style.overflow;
     dialog.showModal();
+    const focusTarget = initialFocusRef?.current ?? dialog.querySelector<HTMLElement>("[autofocus]");
+    focusTarget?.focus();
     document.body.style.overflow = "hidden";
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
     };
-  }, [open]);
+  }, [initialFocusRef, open]);
 
   return (
     <dialog

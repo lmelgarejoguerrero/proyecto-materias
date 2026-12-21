@@ -158,7 +158,19 @@ export function formatMeeting(meeting: CeitbaScheduleMeeting): string {
 }
 
 export function formatCommission(commission: ScheduleCommission): string {
-  return `${commission.label} — ${commission.meetings.map(formatMeeting).join(" / ")}`;
+  const meetings = commission.meetings.map((meeting) => {
+    const day = DAY_LABELS[meeting.day] ?? meeting.day;
+    const from = meeting.time_from.slice(0, 5);
+    const to = meeting.time_to.slice(0, 5);
+    const location = meeting.classroom || meeting.building;
+    return `${day} ${from}–${to}${location ? ` ${location}` : ""}`;
+  }).join(" · ");
+  const seats = commission.availableSeats == null
+    ? ""
+    : commission.availableSeats === 0
+      ? " · sin cupo"
+      : ` · ${commission.availableSeats} cupo${commission.availableSeats === 1 ? "" : "s"}`;
+  return `Comisión ${commission.name}${seats} · ${meetings}`;
 }
 
 export function timeToMinutes(time: string): number {
