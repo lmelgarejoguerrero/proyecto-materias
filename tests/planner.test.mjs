@@ -99,14 +99,62 @@ test("commission labels show the schedule source before seats and meetings", () 
   const normalized = schedule.normalizeScheduleData({ carrera: { "2026": { "2": [baseSubject("A", "101")] } } });
   assert.equal(
     schedule.formatCommission(normalized[0].commissions[0]),
-    "CEITBA · Comisión A · Lun 09:00–11:00 101",
+    "CEITBA · Comisión A · Lun 09:00–11:00 101 (SDF)",
   );
   const sgaNormalized = schedule.normalizeScheduleData(
     sga.mergeSgaScheduleSnapshot({}, snapshot([importedCourse("A")])),
   );
   assert.equal(
     schedule.formatCommission(sgaNormalized[0].commissions[0]),
-    "SGA · Comisión A · 2 cupos · Lun 09:00–11:00 Nueva",
+    "SGA · Comisión A · 2 cupos · Lun 09:00–11:00 Nueva (SDF)",
+  );
+});
+
+test("campuses far apart require travel time between classes", () => {
+  const sdf = event("A", "09:00", "11:00", { building: "SDF" });
+  const sdt = event("B", "11:00", "13:00", { building: "SDT" });
+  const far = schedule.detectScheduleConflicts([sdf, sdt]);
+  assert.equal(far.length, 1);
+  assert.equal(far[0].kind, "commute");
+  assert.equal(far[0].gapMinutes, 0);
+  assert.equal(far[0].requiredGapMinutes, 30);
+  assert.equal(schedule.campusTravelMinutes("SDF", "SDR"), 30);
+  assert.equal(schedule.campusTravelMinutes("SDT", "SDR"), 10);
+  assert.equal(schedule.campusTravelMinutes("SDF", "SDF"), 0);
+  assert.equal(schedule.campusTravelMinutes("Online", "SDF"), 0);
+  assert.equal(schedule.detectScheduleConflicts([sdf, event("B", "11:29", "13:00", { building: "SDT" })]).length, 1);
+  assert.deepEqual(schedule.detectScheduleConflicts([sdf, event("B", "11:30", "13:00", { building: "SDT" })]), []);
+  // SDT and SDR are three blocks apart: 10 minutes are enough.
+  const near = schedule.detectScheduleConflicts([
+    event("A", "09:00", "11:00", { building: "SDT" }),
+    event("B", "11:00", "13:00", { building: "SDR" }),
+  ]);
+  assert.equal(near.length, 1);
+  assert.equal(near[0].requiredGapMinutes, 10);
+  assert.deepEqual(schedule.detectScheduleConflicts([
+    event("A", "09:00", "11:00", { building: "SDT" }),
+    event("B", "11:10", "13:00", { building: "SDR" }),
+  ]), []);
+  const overlap = schedule.detectScheduleConflicts([sdf, event("B", "10:00", "12:00", { building: "SDR" })]);
+  assert.equal(overlap.length, 1);
+  assert.equal(overlap[0].kind, "overlap");
+  assert.equal(overlap[0].from, "10:00");
+  assert.equal(overlap[0].to, "11:00");
+});
+
+test("time blocks validate ranges and overlap classes on the same day", () => {
+  const block = { id: "b1", day: "MONDAY", from: "10:00", to: "12:00", label: "Trabajo" };
+  assert.equal(planner.isValidPlannerBlock(block), true);
+  assert.equal(planner.isValidPlannerBlock({ ...block, to: "09:00" }), false);
+  assert.equal(planner.isValidPlannerBlock({ ...block, day: "FUNDAY" }), false);
+  assert.equal(planner.isValidPlannerBlock({ ...block, from: "9:00" }), false);
+  const overlaps = schedule.detectBlockOverlaps(
+    [event("A", "09:00", "11:00"), event("B", "12:00", "13:00"), event("C", "10:30", "11:30", { day: "TUESDAY" })],
+    [block],
+  );
+  assert.deepEqual(
+    overlaps.map((item) => [item.eventId, item.blockId, item.from, item.to, item.blockLabel]),
+    [["A", "b1", "10:00", "11:00", "Trabajo"]],
   );
 });
 
@@ -177,8 +225,34 @@ test("restoring a plan retains past and distant future terms, active selection a
   assert.equal(stored.commissions["2025-2"].A, "commission-2025");
 });
 
+test("restoring a plan keeps time blocks and rejects invalid ones", () => {
+  const stored = planner.parsePlannerStorage(JSON.stringify({
+    version: 3,
+    planificador: { "2026-2": ["A"] },
+    comisiones: {},
+    bloqueos: {
+      "2026-2": [{ id: "b1", day: "MONDAY", from: "09:00", to: "17:00", label: "Trabajo" }],
+      "2027-1": [{ id: "b2", day: "FRIDAY", from: "08:00", to: "10:00", label: "  Inglés  " }],
+    },
+  }));
+  assert.ok(stored);
+  assert.equal(stored.blocks["2026-2"].length, 1);
+  assert.equal(stored.blocks["2027-1"][0].label, "Inglés");
+  const slots = planner.restorePlannerSlots([{ id: "2026-2" }], stored);
+  assert.deepEqual(slots.map((slot) => slot.id), ["2026-2", "2027-1"]);
+  const invalid = [
+    { "2026-2": [{ id: "b1", day: "MONDAY", from: "18:00", to: "09:00", label: "" }] },
+    { "2026-2": [{ id: "b1", day: "FUNDAY", from: "09:00", to: "10:00", label: "" }] },
+    { "2026-2": [{ id: "b1", day: "MONDAY", from: "09:00", to: "10:00", label: "" }, { id: "b1", day: "TUESDAY", from: "09:00", to: "10:00", label: "" }] },
+    { "bad-slot": [] },
+  ];
+  for (const bloqueos of invalid) {
+    assert.equal(planner.parsePlannerStorage(JSON.stringify({ planificador: {}, bloqueos })), null);
+  }
+});
+
 test("invalid stored plans remain distinguishable from an empty plan", () => {
-  assert.deepEqual(planner.parsePlannerStorage(null), { plan: {}, commissions: {} });
+  assert.deepEqual(planner.parsePlannerStorage(null), { plan: {}, commissions: {}, blocks: {} });
   for (const raw of ["", "broken json", "null", "[]", '{"planificador":null}', '{"planificador":{"2026-3":["A"]}}', '{"planificador":{"2026-2":"A"}}']) {
     assert.equal(planner.parsePlannerStorage(raw), null);
   }
@@ -187,7 +261,7 @@ test("invalid stored plans remain distinguishable from an empty plan", () => {
 
 test("saved active or commission-only terms also remain available in chronological order", () => {
   const slots = planner.restorePlannerSlots([{ id: "2026-2" }], {
-    active: "2024-1", plan: {}, commissions: { "2025-1": {} },
+    active: "2024-1", plan: {}, commissions: { "2025-1": {} }, blocks: {},
   });
   assert.deepEqual(slots.map((slot) => slot.id), ["2024-1", "2025-1", "2026-2"]);
   assert.equal(slots[0].label, "1° cuatrimestre de 2024");

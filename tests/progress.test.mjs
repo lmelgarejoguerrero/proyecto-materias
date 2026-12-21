@@ -163,6 +163,25 @@ test("backup round-trip preserves all sections and commission selections", () =>
   assert.equal(backup.materiasPlanificadas, 2);
 });
 
+test("backup round-trip keeps planner time blocks", () => {
+  const plannerValue = {
+    version: 3,
+    slotActivoId: "2026-2",
+    planificador: { "2026-2": ["B"] },
+    comisiones: {},
+    bloqueos: { "2026-2": [{ id: "b1", day: "MONDAY", from: "09:00", to: "17:00", label: "Trabajo" }] },
+  };
+  const storage = createStorage({
+    [BACKUP_STORAGE_KEYS[3]]: JSON.stringify(plannerValue),
+  });
+  const backup = parsearBackup(crearBackup(storage, "L20"), materias);
+  const restored = createStorage();
+  aplicarBackup(restored, backup);
+  assert.deepEqual(JSON.parse(restored.getItem(BACKUP_STORAGE_KEYS[3])), plannerValue);
+  const invalidBlock = { ...plannerValue, bloqueos: { "2026-2": [{ id: "b1", day: "MONDAY", from: "18:00", to: "09:00", label: "" }] } };
+  assert.throws(() => parsearBackup(JSON.stringify({ storage: { [BACKUP_STORAGE_KEYS[3]]: invalidBlock } }), materias));
+});
+
 test("legacy backups with string storage dumps and appState remain importable", () => {
   const fromDump = parsearBackup(JSON.stringify({ storageDump: { [BACKUP_STORAGE_KEYS[0]]: '{"A":"regular"}' } }), materias);
   const fromState = parsearBackup(JSON.stringify({ version: 1, appState: { progreso: { A: "regular" }, planner: { "2026-2": ["B"] } } }), materias);

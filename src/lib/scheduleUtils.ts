@@ -3,6 +3,8 @@ import type {
   CeitbaScheduleMeeting,
   CeitbaSubjectsResponse,
   PlannerScheduleEvent,
+  ScheduleBlock,
+  ScheduleBlockOverlap,
   ScheduleCommission,
   ScheduleConflict,
   ScheduleOffering,
@@ -164,11 +166,20 @@ export function findReferenceOffering(
     })[0];
 }
 
+export function formatMeetingLocation(meeting: Pick<CeitbaScheduleMeeting, "classroom" | "building">): string {
+  const classroom = meeting.classroom?.trim() ?? "";
+  const building = meeting.building?.trim() ?? "";
+  if (classroom && building && classroom.toLocaleLowerCase("es") !== building.toLocaleLowerCase("es")) {
+    return `${classroom} (${building})`;
+  }
+  return classroom || building;
+}
+
 export function formatMeeting(meeting: CeitbaScheduleMeeting): string {
   const day = DAY_LABELS[meeting.day] ?? meeting.day;
   const from = meeting.time_from.slice(0, 5);
   const to = meeting.time_to.slice(0, 5);
-  const location = meeting.classroom || meeting.building;
+  const location = formatMeetingLocation(meeting);
   return `${day} ${from}–${to}${location ? ` · ${location}` : ""}`;
 }
 
@@ -177,7 +188,7 @@ export function formatCommission(commission: ScheduleCommission): string {
     const day = DAY_LABELS[meeting.day] ?? meeting.day;
     const from = meeting.time_from.slice(0, 5);
     const to = meeting.time_to.slice(0, 5);
-    const location = meeting.classroom || meeting.building;
+    const location = formatMeetingLocation(meeting);
     return `${day} ${from}–${to}${location ? ` ${location}` : ""}`;
   }).join(" · ");
   const seats = commission.availableSeats == null
@@ -201,6 +212,30 @@ export function isValidScheduleMeeting(meeting: CeitbaScheduleMeeting): boolean 
     Number.isFinite(timeToMinutes(meeting.time_from)) &&
     Number.isFinite(timeToMinutes(meeting.time_to)) &&
     timeToMinutes(meeting.time_from) < timeToMinutes(meeting.time_to);
+}
+
+const CAMPUS_TRAVEL_MINUTES: Record<string, Record<string, number>> = {
+  SDF: { SDT: 30, SDR: 30 },
+  SDT: { SDF: 30, SDR: 10 },
+  SDR: { SDF: 30, SDT: 10 },
+};
+
+function campusCode(building: string): string | null {
+  const value = building.trim().toUpperCase();
+  const match = value.match(/^(SDF|SDT|SDR)\b/);
+  return match ? match[1] : null;
+}
+
+/** Minimum walking/travel time between ITBA campuses. Online or unknown venues need no transfer. */
+export function campusTravelMinutes(leftBuilding: string, rightBuilding: string): number {
+  const left = campusCode(leftBuilding);
+  const right = campusCode(rightBuilding);
+  if (!left || !right || left === right) return 0;
+  return CAMPUS_TRAVEL_MINUTES[left]?.[right] ?? 0;
+}
+
+function minutesToClock(value: number): string {
+  return `${Math.floor(value / 60).toString().padStart(2, "0")}:${(value % 60).toString().padStart(2, "0")}`;
 }
 
 export function isAsynchronousMeeting(meeting: CeitbaScheduleMeeting): boolean {
@@ -252,26 +287,81 @@ export function detectScheduleConflicts(events: PlannerScheduleEvent[]): Schedul
       ) {
         continue;
       }
-      const start = Math.max(timeToMinutes(left.time_from), timeToMinutes(right.time_from));
-      const end = Math.min(timeToMinutes(left.time_to), timeToMinutes(right.time_to));
-      if (start >= end) continue;
-      const from = `${Math.floor(start / 60).toString().padStart(2, "0")}:${(start % 60)
-        .toString()
-        .padStart(2, "0")}`;
-      const to = `${Math.floor(end / 60).toString().padStart(2, "0")}:${(end % 60)
-        .toString()
-        .padStart(2, "0")}`;
+      const leftStart = timeToMinutes(left.time_from);
+      const leftEnd = timeToMinutes(left.time_to);
+      const rightStart = timeToMinutes(right.time_from);
+      const rightEnd = timeToMinutes(right.time_to);
+      const start = Math.max(leftStart, rightStart);
+      const end = Math.min(leftEnd, rightEnd);
+      if (start < end) {
+        conflicts.push({
+          eventIds: [left.id, right.id],
+          courseIds: [left.courseId, right.courseId],
+          day: left.day,
+          from: minutesToClock(start),
+          to: minutesToClock(end),
+          kind: "overlap",
+          gapMinutes: 0,
+          requiredGapMinutes: 0,
+        });
+        continue;
+      }
+      const requiredGapMinutes = campusTravelMinutes(left.building, right.building);
+      if (requiredGapMinutes <= 0) continue;
+      const leftFirst = leftEnd <= rightStart;
+      const gapMinutes = leftFirst ? rightStart - leftEnd : leftStart - rightEnd;
+      if (gapMinutes >= requiredGapMinutes) continue;
+      const gapStart = leftFirst ? leftEnd : rightEnd;
+      const gapEnd = leftFirst ? rightStart : leftStart;
       conflicts.push({
         eventIds: [left.id, right.id],
         courseIds: [left.courseId, right.courseId],
         day: left.day,
-        from,
-        to,
+        from: minutesToClock(gapStart),
+        to: minutesToClock(gapEnd),
+        kind: "commute",
+        gapMinutes,
+        requiredGapMinutes,
       });
     }
   }
 
   return conflicts;
+}
+
+export function detectBlockOverlaps(
+  events: PlannerScheduleEvent[],
+  blocks: ScheduleBlock[],
+): ScheduleBlockOverlap[] {
+  const overlaps: ScheduleBlockOverlap[] = [];
+  for (const block of blocks) {
+    if (!Object.prototype.hasOwnProperty.call(DAY_LABELS, block.day)) continue;
+    const blockStart = timeToMinutes(block.from);
+    const blockEnd = timeToMinutes(block.to);
+    if (!Number.isFinite(blockStart) || !Number.isFinite(blockEnd) || blockStart >= blockEnd) continue;
+    for (const event of events) {
+      if (
+        event.day !== block.day ||
+        !isValidScheduleMeeting(event) ||
+        isAsynchronousMeeting(event)
+      ) {
+        continue;
+      }
+      const start = Math.max(blockStart, timeToMinutes(event.time_from));
+      const end = Math.min(blockEnd, timeToMinutes(event.time_to));
+      if (start >= end) continue;
+      overlaps.push({
+        blockId: block.id,
+        eventId: event.id,
+        courseId: event.courseId,
+        day: block.day,
+        from: minutesToClock(start),
+        to: minutesToClock(end),
+        blockLabel: block.label.trim() || "Ocupado",
+      });
+    }
+  }
+  return overlaps;
 }
 
 export function foroItbaCourseUrl(courseId: string, courseName: string): string {

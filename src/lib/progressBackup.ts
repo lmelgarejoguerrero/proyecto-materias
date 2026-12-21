@@ -1,6 +1,8 @@
 import { MINOR_OPTIONS } from "@/data/minorsMetadata";
+import { isValidPlannerBlock } from "@/lib/plannerUtils";
 import { esEstadoMateria, normalizarProgreso } from "@/lib/planUtils";
 import type { MateriaPlan, ProgresoMaterias } from "@/types/plan";
+import type { ScheduleBlock } from "@/types/schedule";
 
 export const MAX_BACKUP_BYTES = 1_000_000;
 export const BACKUP_STORAGE_KEYS = [
@@ -47,7 +49,7 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
   const planificador: Record<string, string[]> = {};
   const seen = new Set<string>();
   for (const [slotId, ids] of Object.entries(source)) {
-    if (["version", "slotActivoId", "comisiones"].includes(slotId) && source === value) continue;
+    if (["version", "slotActivoId", "comisiones", "bloqueos"].includes(slotId) && source === value) continue;
     if (!/^(?:19|20|21)\d{2}-[12]$/.test(slotId)) throw new Error("El backup contiene un cuatrimestre inválido.");
     planificador[slotId] = validateCourseIds(ids, idsValidos).filter((id) => {
       if (seen.has(id)) return false;
@@ -74,7 +76,37 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
       if (planificador[slotId]?.includes(id)) comisiones[slotId][id] = commission;
     }
   }
-  return { version: 3, slotActivoId: value.slotActivoId, planificador, comisiones };
+  let bloqueos: Record<string, ScheduleBlock[]> | undefined;
+  if (value.bloqueos !== undefined) {
+    if (!isRecord(value.bloqueos)) throw new Error("Los bloqueos del backup no tienen un formato válido.");
+    bloqueos = {};
+    for (const [slotId, list] of Object.entries(value.bloqueos)) {
+      if (!/^(?:19|20|21)\d{2}-[12]$/.test(slotId) || !Array.isArray(list) || list.length > 100) {
+        throw new Error("Los bloqueos del backup no tienen un formato válido.");
+      }
+      const seenBlocks = new Set<string>();
+      bloqueos[slotId] = list.map((block) => {
+        if (!isValidPlannerBlock(block) || seenBlocks.has(block.id)) {
+          throw new Error("Los bloqueos del backup contienen un horario inválido.");
+        }
+        seenBlocks.add(block.id);
+        return {
+          id: block.id,
+          day: block.day,
+          from: block.from,
+          to: block.to,
+          label: block.label.trim().slice(0, 40),
+        };
+      });
+    }
+  }
+  return {
+    version: 3,
+    slotActivoId: value.slotActivoId,
+    planificador,
+    comisiones,
+    ...(bloqueos !== undefined ? { bloqueos } : {}),
+  };
 }
 
 /** Validate every section before the caller changes any saved data. */

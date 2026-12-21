@@ -61,10 +61,33 @@ export interface PlannerScheduleEvent extends CeitbaScheduleMeeting {
   sourcePeriod: AcademicPeriod;
 }
 
+export interface ScheduleBlock {
+  id: string;
+  day: string;
+  from: string;
+  to: string;
+  label: string;
+}
+
+export interface ScheduleBlockOverlap {
+  blockId: string;
+  eventId: string;
+  courseId: string;
+  day: string;
+  from: string;
+  to: string;
+  blockLabel: string;
+}
+
+export type ScheduleConflictKind = "overlap" | "commute";
+
 export interface ScheduleConflict {
   eventIds: [string, string];
   courseIds: [string, string];
   day: string;
   from: string;
   to: string;
+  kind: ScheduleConflictKind;
+  gapMinutes: number;
+  requiredGapMinutes: number;
 }

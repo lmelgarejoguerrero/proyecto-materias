@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
+import { isValidPlannerBlock, parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
 import type { PlannerEligibility, PlannerSlot, PlannerStorage } from "@/lib/plannerUtils";
 import { findOffering, findReferenceOffering, normalizeScheduleData } from "@/lib/scheduleUtils";
 import type { MateriaPlan, ProgresoMaterias } from "@/types/plan";
@@ -10,6 +10,7 @@ import type {
   AcademicPeriod,
   CeitbaSubjectsResponse,
   PlannerScheduleEvent,
+  ScheduleBlock,
   ScheduleOffering,
 } from "@/types/schedule";
 
@@ -40,6 +41,7 @@ interface PlannerContextValue {
   activeCourses: MateriaPlan[];
   activeScheduleRows: PlannerScheduleRow[];
   activeEvents: PlannerScheduleEvent[];
+  activeBlocks: ScheduleBlock[];
   selectedScheduleCount: number;
   selectedReferenceCount: number;
   activeCredits: number;
@@ -55,6 +57,8 @@ interface PlannerContextValue {
   error: string | null;
   lastRemoved: RemovedCourse | null;
   selectCommission: (courseId: string, commissionId: string) => void;
+  addBlock: (block: Omit<ScheduleBlock, "id">) => boolean;
+  removeBlock: (blockId: string) => void;
   selectSlot: (slotId: string) => void;
   moveCourse: (courseId: string, targetSlotId: string) => void;
   removeCourse: (courseId: string, slotId: string) => void;
@@ -106,6 +110,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
   const [commissionSelections, setCommissionSelections] = useState<
     Record<string, Record<string, string>>
   >({});
+  const [blocks, setBlocks] = useState<Record<string, ScheduleBlock[]>>({});
   const [activeSlotId, setActiveSlotId] = useState(slots[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -120,7 +125,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     const frame = window.requestAnimationFrame(() => {
       setHasExplicitChanges(false);
       setStorageReadable(false);
-      let stored: PlannerStorage = { plan: {}, commissions: {} };
+      let stored: PlannerStorage = { plan: {}, commissions: {}, blocks: {} };
       try {
         const parsed = parsePlannerStorage(window.localStorage.getItem(STORAGE_PLANNER_KEY));
         if (parsed) {
@@ -156,9 +161,15 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
         );
       }
 
+      const normalizedBlocks: Record<string, ScheduleBlock[]> = {};
+      for (const [slotId, list] of Object.entries(stored.blocks)) {
+        if (validSlots.has(slotId)) normalizedBlocks[slotId] = list;
+      }
+
       setSlots(restoredSlots);
       setPlan(normalized);
       setCommissionSelections(normalizedCommissions);
+      setBlocks(normalizedBlocks);
       if (stored.active && validSlots.has(stored.active)) setActiveSlotId(stored.active);
       setHydrated(true);
     });
@@ -176,6 +187,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
           slotActivoId: activeSlotId,
           planificador: plan,
           comisiones: commissionSelections,
+          bloqueos: blocks,
         }),
       );
     } catch {
@@ -183,7 +195,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     }
     const frame = window.requestAnimationFrame(() => setStorageError(failure));
     return () => window.cancelAnimationFrame(frame);
-  }, [activeSlotId, commissionSelections, hasExplicitChanges, hydrated, plan]);
+  }, [activeSlotId, blocks, commissionSelections, hasExplicitChanges, hydrated, plan]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -305,6 +317,44 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     [activeSlotId, materias, plan, progreso, slots],
   );
   const activeCredits = creditsBySlot[activeSlotId] ?? 0;
+  const activeBlocks = blocks[activeSlotId] ?? [];
+
+  const addBlock = (input: Omit<ScheduleBlock, "id">) => {
+    if (!activeSlot) return false;
+    const label = input.label.trim().slice(0, 40) || "Ocupado";
+    const candidate = { ...input, label, id: "pending" };
+    if (!isValidPlannerBlock(candidate)) return false;
+    const toClockMinutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+    const start = toClockMinutes(input.from);
+    const end = toClockMinutes(input.to);
+    const overlapsExisting = activeBlocks.some((block) => (
+      block.day === input.day &&
+      start < toClockMinutes(block.to) &&
+      toClockMinutes(block.from) < end
+    ));
+    if (overlapsExisting) return false;
+    const block: ScheduleBlock = {
+      id: `block-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      day: input.day,
+      from: input.from,
+      to: input.to,
+      label,
+    };
+    setHasExplicitChanges(true);
+    setBlocks((current) => ({
+      ...current,
+      [activeSlotId]: [...(current[activeSlotId] ?? []), block],
+    }));
+    return true;
+  };
+
+  const removeBlock = (blockId: string) => {
+    setHasExplicitChanges(true);
+    setBlocks((current) => ({
+      ...current,
+      [activeSlotId]: (current[activeSlotId] ?? []).filter((block) => block.id !== blockId),
+    }));
+  };
 
   const moveCourse = (courseId: string, targetSlotId: string) => {
     const course = courseMap.get(courseId);
@@ -389,10 +439,10 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
 
   const value: PlannerContextValue = {
     materias, progreso, courseMap, slots, hydrated, activeSlotId, activeSlot,
-    activeCourses, activeScheduleRows, activeEvents, selectedScheduleCount, selectedReferenceCount,
+    activeCourses, activeScheduleRows, activeEvents, activeBlocks, selectedScheduleCount, selectedReferenceCount,
     activeCredits, creditsBySlot, totals, plannedIds, eligibility, plan, commissionSelections,
     scheduleLoading, scheduleError, storageError, error, lastRemoved,
-    selectCommission, selectSlot, moveCourse, removeCourse, undoRemove, retrySchedules, setError,
+    selectCommission, addBlock, removeBlock, selectSlot, moveCourse, removeCourse, undoRemove, retrySchedules, setError,
   };
 
   return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;

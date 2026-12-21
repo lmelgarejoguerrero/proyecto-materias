@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, ExternalLink, List, RefreshCw } from "lucide-react";
 
 import {
+  detectBlockOverlaps,
   detectScheduleConflicts,
   formatMeeting,
+  formatMeetingLocation,
   isAsynchronousMeeting,
   isValidScheduleMeeting,
   layoutScheduleEvents,
   timeToMinutes,
 } from "@/lib/scheduleUtils";
-import type { PlannerScheduleEvent } from "@/types/schedule";
+import type { PlannerScheduleEvent, ScheduleBlock } from "@/types/schedule";
 
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 const DAY_LABELS: Record<string, string> = {
@@ -21,14 +23,17 @@ const DAY_LABELS: Record<string, string> = {
 const HOUR_HEIGHT = 56;
 const MIN_VISIBLE_HOURS = 5;
 const EVENT_STYLES = [
-  "border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
-  "border-indigo-300 bg-indigo-50 text-indigo-950 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100",
-  "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100",
-  "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
+  { className: "border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100", paint: "var(--color-accent-soft)" },
+  { className: "border-indigo-300 bg-indigo-50 text-indigo-950 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100", paint: "var(--color-accent-soft)" },
+  { className: "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100", paint: "var(--color-accent-soft)" },
+  { className: "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100", paint: "var(--warn-paper)" },
 ];
+const CONFLICT_STYLE = "border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-50";
+const CONFLICT_PAINT = "var(--danger-paper)";
 
 interface PlannerScheduleProps {
   events: PlannerScheduleEvent[];
+  blocks?: ScheduleBlock[];
   activeLabel: string;
   subjectsCount: number;
   selectedCount: number;
@@ -40,29 +45,66 @@ interface PlannerScheduleProps {
   standalone?: boolean;
 }
 
-function eventStyle(courseId: string): string {
+function eventStyle(courseId: string) {
   const score = [...courseId].reduce((total, character) => total + character.charCodeAt(0), 0);
   return EVENT_STYLES[score % EVENT_STYLES.length];
 }
 
 export function PlannerSchedule({
-  events, activeLabel, subjectsCount, selectedCount, referenceCount, loading, sourceError,
+  events, blocks = [], activeLabel, subjectsCount, selectedCount, referenceCount, loading, sourceError,
   onRetry, onSelectCourses, standalone = false,
 }: PlannerScheduleProps) {
   const [view, setView] = useState<"semana" | "agenda">("semana");
   const validEvents = events.filter(isValidScheduleMeeting);
+  const validBlocks = blocks.filter((block) => {
+    const start = timeToMinutes(block.from);
+    const end = timeToMinutes(block.to);
+    return DAYS.includes(block.day) && Number.isFinite(start) && Number.isFinite(end) && start < end;
+  });
   const scheduled = validEvents.filter((event) => !isAsynchronousMeeting(event));
   const asynchronous = validEvents.filter(isAsynchronousMeeting);
   const conflicts = detectScheduleConflicts(validEvents);
   const conflictedIds = new Set(conflicts.flatMap((conflict) => conflict.eventIds));
+  const overlapConflictIds = new Set(
+    conflicts.filter((conflict) => conflict.kind === "overlap").flatMap((conflict) => conflict.eventIds),
+  );
+  const commuteConflictIds = new Set(
+    conflicts.filter((conflict) => conflict.kind === "commute").flatMap((conflict) => conflict.eventIds),
+  );
+  const overlapConflictCount = conflicts.filter((conflict) => conflict.kind === "overlap").length;
+  const commuteConflictCount = conflicts.filter((conflict) => conflict.kind === "commute").length;
+  const conflictSummary = (eventId: string) => {
+    const overlap = overlapConflictIds.has(eventId);
+    const commute = commuteConflictIds.has(eventId);
+    if (overlap && commute) return "Cruce de horario y traslado insuficiente entre sedes";
+    if (commute) return "Traslado insuficiente entre sedes";
+    return "Cruce de horario";
+  };
+  const blockOverlaps = detectBlockOverlaps(validEvents, validBlocks);
+  const blockOverlapIds = new Set(blockOverlaps.map((overlap) => overlap.eventId));
+  const blockLabelsByEvent = new Map<string, string[]>();
+  for (const overlap of blockOverlaps) {
+    const labels = blockLabelsByEvent.get(overlap.eventId) ?? [];
+    if (!labels.includes(overlap.blockLabel)) labels.push(overlap.blockLabel);
+    blockLabelsByEvent.set(overlap.eventId, labels);
+  }
   const layout = layoutScheduleEvents(scheduled);
-  const visibleDays = DAYS.filter((day, index) => index < 5 || scheduled.some((event) => event.day === day));
-  const earliestMinute = scheduled.length > 0
-    ? Math.min(...scheduled.map((event) => timeToMinutes(event.time_from)))
-    : 8 * 60;
-  const latestMinute = scheduled.length > 0
-    ? Math.max(...scheduled.map((event) => timeToMinutes(event.time_to)))
-    : 13 * 60;
+  const visibleDays = DAYS.filter((day, index) =>
+    index < 5 || scheduled.some((event) => event.day === day) || validBlocks.some((block) => block.day === day),
+  );
+  const agendaDays = DAYS.filter((day) =>
+    scheduled.some((event) => event.day === day) || validBlocks.some((block) => block.day === day),
+  );
+  const rangeStarts = [
+    ...scheduled.map((event) => timeToMinutes(event.time_from)),
+    ...validBlocks.map((block) => timeToMinutes(block.from)),
+  ];
+  const rangeEnds = [
+    ...scheduled.map((event) => timeToMinutes(event.time_to)),
+    ...validBlocks.map((block) => timeToMinutes(block.to)),
+  ];
+  const earliestMinute = rangeStarts.length > 0 ? Math.min(...rangeStarts) : 8 * 60;
+  const latestMinute = rangeEnds.length > 0 ? Math.max(...rangeEnds) : 13 * 60;
   const earliestHour = Math.floor(earliestMinute / 60);
   const latestHour = Math.ceil(latestMinute / 60);
   const firstHour = Math.max(0, earliestHour > 9 ? earliestHour - 1 : Math.min(8, earliestHour));
@@ -72,6 +114,12 @@ export function PlannerSchedule({
   const hours = scheduled.reduce((total, event) => total + timeToMinutes(event.time_to) - timeToMinutes(event.time_from), 0) / 60;
   const gridColumns = `3.5rem repeat(${visibleDays.length}, minmax(0, 1fr))`;
   const eventById = new Map(events.map((event) => [event.id, event]));
+
+  const surfaceStyle = (event: PlannerScheduleEvent, hasBlockOverlap: boolean): CSSProperties | undefined => {
+    if (!hasBlockOverlap) return undefined;
+    const paint = conflictedIds.has(event.id) ? CONFLICT_PAINT : eventStyle(event.courseId).paint;
+    return { backgroundColor: `color-mix(in oklab, ${paint} 68%, transparent)` };
+  };
 
   if (loading && subjectsCount > 0 && events.length === 0) {
     return (
@@ -108,14 +156,24 @@ export function PlannerSchedule({
         <div className="flex flex-wrap items-center gap-2">
           {conflicts.length > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
-              <AlertTriangle className="size-3.5" /> {conflicts.length} cruce{conflicts.length === 1 ? "" : "s"}
+              <AlertTriangle className="size-3.5" />{" "}
+              {overlapConflictCount > 0 && commuteConflictCount > 0
+                ? `${overlapConflictCount} cruce${overlapConflictCount === 1 ? "" : "s"} · ${commuteConflictCount} traslado${commuteConflictCount === 1 ? "" : "s"} entre sedes`
+                : overlapConflictCount > 0
+                  ? `${overlapConflictCount} cruce${overlapConflictCount === 1 ? "" : "s"}`
+                  : `${commuteConflictCount} traslado${commuteConflictCount === 1 ? "" : "s"} entre sedes`}
             </span>
           ) : selectedCount > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
               <CheckCircle2 className="size-3.5" /> Sin cruces detectados
             </span>
           ) : null}
-          {scheduled.length > 0 ? (
+          {blockOverlaps.length > 0 ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">
+              <AlertTriangle className="size-3.5" /> {blockOverlaps.length} en bloqueo
+            </span>
+          ) : null}
+          {scheduled.length > 0 || validBlocks.length > 0 ? (
             <div className="flex rounded-xl bg-slate-100 p-1" aria-label="Formato del horario">
               <button type="button" onClick={() => setView("semana")} aria-pressed={view === "semana"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "semana" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><CalendarDays className="size-3.5" /> Semana</button>
               <button type="button" onClick={() => setView("agenda")} aria-pressed={view === "agenda"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "agenda" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><List className="size-3.5" /> Agenda</button>
@@ -142,17 +200,43 @@ export function PlannerSchedule({
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3" aria-live="polite">
           <p className="text-xs font-bold text-rose-700">Revisá estas comisiones</p>
           <ul className="mt-2 space-y-1.5 text-xs leading-5 text-rose-700">
-            {conflicts.map((conflict) => (
-              <li key={conflict.eventIds.join(":")}>
-                <strong>{DAY_LABELS[conflict.day]} {conflict.from}–{conflict.to}:</strong>{" "}
-                {conflict.eventIds.map((id) => eventById.get(id)?.courseName).join(" y ")}
+            {conflicts.map((conflict) => {
+              const first = eventById.get(conflict.eventIds[0]);
+              const second = eventById.get(conflict.eventIds[1]);
+              if (conflict.kind === "commute") {
+                return (
+                  <li key={`${conflict.eventIds.join(":")}:commute`}>
+                    <strong>Traslado entre sedes · {DAY_LABELS[conflict.day]}:</strong>{" "}
+                    {first?.courseName} ({first?.building || "sin sede"}, {first?.time_from.slice(0, 5)}–{first?.time_to.slice(0, 5)}) y {second?.courseName} ({second?.building || "sin sede"}, {second?.time_from.slice(0, 5)}–{second?.time_to.slice(0, 5)}) — {conflict.gapMinutes === 0 ? "no tenés tiempo" : `tenés ${conflict.gapMinutes} min`} para trasladarte; necesitás al menos {conflict.requiredGapMinutes} min.
+                  </li>
+                );
+              }
+              return (
+                <li key={conflict.eventIds.join(":")}>
+                  <strong>{DAY_LABELS[conflict.day]} {conflict.from}–{conflict.to}:</strong>{" "}
+                  {conflict.eventIds.map((id) => eventById.get(id)?.courseName).join(" y ")}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
+      {blockOverlaps.length > 0 ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3" aria-live="polite">
+          <p className="text-xs font-bold text-amber-900">Coinciden con tus bloqueos</p>
+          <ul className="mt-2 space-y-1.5 text-xs leading-5 text-amber-900">
+            {blockOverlaps.map((overlap) => (
+              <li key={`${overlap.eventId}:${overlap.blockId}:${overlap.from}`}>
+                <strong>{DAY_LABELS[overlap.day]} {overlap.from}–{overlap.to}:</strong>{" "}
+                {eventById.get(overlap.eventId)?.courseName ?? "Materia"} coincide con “{overlap.blockLabel}”.
               </li>
             ))}
           </ul>
         </div>
       ) : null}
 
-      {events.length === 0 ? (
+      {events.length === 0 && validBlocks.length === 0 ? (
         <div className="grid min-h-[18rem] place-items-center rounded-xl border border-dashed border-slate-300 px-6 text-center">
           <div className="max-w-sm">
             <CalendarClock className="mx-auto size-8 text-slate-400" />
@@ -163,9 +247,15 @@ export function PlannerSchedule({
         </div>
       ) : (
         <>
-          {scheduled.length > 0 ? (
+          {scheduled.length > 0 || validBlocks.length > 0 ? (
             view === "semana" ? (
               <div>
+                {scheduled.length === 0 ? (
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    <span>Todavía no agregaste materias. Tus bloqueos ya están marcados.</span>
+                    {onSelectCourses ? <button type="button" onClick={onSelectCourses} className="font-bold text-blue-700 hover:underline">Agregar materias</button> : null}
+                  </div>
+                ) : null}
                 <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Deslizá para ver la semana o usá Agenda.</p>
                 <div tabIndex={0} role="region" aria-label={`Calendario semanal: ${activeLabel}`} className={`${standalone ? "" : "max-h-[32rem]"} overflow-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600`}>
                   <div style={{ minWidth: `${56 + visibleDays.length * 96}px` }}>
@@ -188,25 +278,49 @@ export function PlannerSchedule({
                             backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HOUR_HEIGHT - 1}px, rgb(226 232 240 / 0.8) ${HOUR_HEIGHT - 1}px, rgb(226 232 240 / 0.8) ${HOUR_HEIGHT}px)`,
                           }}
                         >
+                          {validBlocks
+                            .filter((block) => block.day === day)
+                            .sort((left, right) => timeToMinutes(left.from) - timeToMinutes(right.from))
+                            .map((block) => {
+                              const start = timeToMinutes(block.from);
+                              const end = timeToMinutes(block.to);
+                              return (
+                                <div
+                                  key={block.id}
+                                  aria-hidden="true"
+                                  className="schedule-block pointer-events-none absolute z-0 overflow-hidden rounded-lg border px-1.5 py-1 text-[10px] leading-tight"
+                                  style={{ top: `${((start - firstHour * 60) / minutes) * 100}%`, height: `${((end - start) / minutes) * 100}%`, left: "3px", right: "3px" }}
+                                >
+                                  <p className="truncate font-bold text-amber-900">{block.label || "Ocupado"}</p>
+                                  <p className="font-mono text-[9px] text-amber-800">{block.from}–{block.to}</p>
+                                </div>
+                              );
+                            })}
                           {scheduled.filter((event) => event.day === day).map((event) => {
                             const start = timeToMinutes(event.time_from);
                             const end = timeToMinutes(event.time_to);
                             const duration = end - start;
                             const compact = duration <= 75;
                             const position = layout.get(event.id) ?? { index: 0, count: 1 };
+                            const conflicted = conflictedIds.has(event.id);
+                            const hasBlockOverlap = blockOverlapIds.has(event.id);
+                            const blockLabels = blockLabelsByEvent.get(event.id) ?? [];
+                            const location = formatMeetingLocation(event);
                             return (
                               <div
                                 key={event.id}
                                 tabIndex={0}
-                                className={`absolute overflow-hidden rounded-lg border p-1.5 text-[11px] leading-tight shadow-sm focus:z-30 focus:overflow-visible focus:outline-2 focus:outline-blue-600 ${conflictedIds.has(event.id) ? "border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-50" : eventStyle(event.courseId)}`}
-                                style={{ top: `${((start - firstHour * 60) / minutes) * 100}%`, height: `${((end - start) / minutes) * 100}%`, left: `calc(${position.index * 100 / position.count}% + 3px)`, width: `calc(${100 / position.count}% - 6px)` }}
-                                title={`${event.courseName} · Comisión ${event.commissionName} · ${formatMeeting(event)}`}
-                                aria-label={`${event.courseName}, comisión ${event.commissionName}, ${formatMeeting(event)}${conflictedIds.has(event.id) ? ", con superposición" : ""}`}
+                                data-block-overlap={hasBlockOverlap ? "true" : undefined}
+                                className={`absolute z-10 overflow-hidden rounded-lg border p-1.5 text-[11px] leading-tight shadow-sm focus:z-30 focus:overflow-visible focus:outline-2 focus:outline-blue-600 ${conflicted ? CONFLICT_STYLE : eventStyle(event.courseId).className} ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`}
+                                style={{ top: `${((start - firstHour * 60) / minutes) * 100}%`, height: `${((end - start) / minutes) * 100}%`, left: `calc(${position.index * 100 / position.count}% + 3px)`, width: `calc(${100 / position.count}% - 6px)`, ...surfaceStyle(event, hasBlockOverlap) }}
+                                title={`${event.courseName} · Comisión ${event.commissionName} · ${formatMeeting(event)}${blockLabels.length ? ` · Bloqueo: ${blockLabels.join(", ")}` : ""}`}
+                                aria-label={`${event.courseName}, comisión ${event.commissionName}, ${formatMeeting(event)}${hasBlockOverlap ? `, coincide con bloqueo ${blockLabels.join(", ")}` : ""}${conflicted ? `, ${conflictSummary(event.id).toLocaleLowerCase("es")}` : ""}`}
                               >
                                 <p className="font-mono text-[10px] font-bold">{event.courseId}</p>
                                 <p className={`mt-0.5 line-clamp-1 text-[10px] font-semibold ${compact ? "" : "sm:line-clamp-2 sm:text-[11px]"}`}>{event.courseName}</p>
                                 <p className="mt-0.5 font-mono text-[10px]">{event.time_from.slice(0, 5)}–{event.time_to.slice(0, 5)}</p>
-                                {!compact ? <p className="mt-0.5 truncate text-[10px] opacity-75">Com. {event.commissionName} · {event.classroom || event.building}</p> : null}
+                                {!compact ? <p className="mt-0.5 truncate text-[10px] opacity-75">Com. {event.commissionName}{location ? ` · ${location}` : ""}</p> : null}
+                                {hasBlockOverlap && !compact ? <p className="mt-0.5 truncate text-[10px] font-bold text-amber-900">Bloqueo: {blockLabels.join(", ")}</p> : null}
                               </div>
                             );
                           })}
@@ -218,16 +332,30 @@ export function PlannerSchedule({
               </div>
             ) : (
               <div className="space-y-4">
-                {DAYS.filter((day) => scheduled.some((event) => event.day === day)).map((day) => (
+                {agendaDays.map((day) => (
                   <section key={day}>
                     <h4 className="mb-2 text-xs font-bold text-slate-500">{DAY_LABELS[day]}</h4>
                     <div className="space-y-2">
-                      {scheduled.filter((event) => event.day === day).sort((left, right) => timeToMinutes(left.time_from) - timeToMinutes(right.time_from)).map((event) => (
-                        <article key={event.id} className={`flex gap-3 rounded-xl border p-3 ${conflictedIds.has(event.id) ? "border-rose-300 bg-rose-50 text-rose-700" : eventStyle(event.courseId)}`}>
-                          <p className="shrink-0 font-mono text-xs font-semibold">{event.time_from.slice(0, 5)}<span className="mt-1 block font-normal opacity-60">{event.time_to.slice(0, 5)}</span></p>
-                          <div><h5 className="text-sm font-semibold">{event.courseName}</h5><p className="mt-1 text-xs opacity-75">{event.courseId} · Comisión {event.commissionName} · {event.classroom || event.building || "Aula por confirmar"}</p>{conflictedIds.has(event.id) ? <p className="mt-1 text-xs font-bold">Cruce de horario</p> : null}</div>
-                        </article>
-                      ))}
+                      {validBlocks
+                        .filter((block) => block.day === day)
+                        .sort((left, right) => timeToMinutes(left.from) - timeToMinutes(right.from))
+                        .map((block) => (
+                          <article key={`block-${block.id}`} className="schedule-block flex gap-3 rounded-xl border p-3 text-amber-900">
+                            <p className="shrink-0 font-mono text-xs font-semibold">{block.from}<span className="mt-1 block font-normal opacity-60">{block.to}</span></p>
+                            <div><h5 className="text-sm font-semibold">Bloqueo · {block.label || "Ocupado"}</h5><p className="mt-1 text-xs opacity-75">Horario reservado</p></div>
+                          </article>
+                        ))}
+                      {scheduled.filter((event) => event.day === day).sort((left, right) => timeToMinutes(left.time_from) - timeToMinutes(right.time_from)).map((event) => {
+                        const conflicted = conflictedIds.has(event.id);
+                        const hasBlockOverlap = blockOverlapIds.has(event.id);
+                        const blockLabels = blockLabelsByEvent.get(event.id) ?? [];
+                        return (
+                          <article key={event.id} data-block-overlap={hasBlockOverlap ? "true" : undefined} className={`flex gap-3 rounded-xl border p-3 ${conflicted ? CONFLICT_STYLE : eventStyle(event.courseId).className} ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`} style={surfaceStyle(event, hasBlockOverlap)}>
+                            <p className="shrink-0 font-mono text-xs font-semibold">{event.time_from.slice(0, 5)}<span className="mt-1 block font-normal opacity-60">{event.time_to.slice(0, 5)}</span></p>
+                            <div><h5 className="text-sm font-semibold">{event.courseName}</h5><p className="mt-1 text-xs opacity-75">{event.courseId} · Comisión {event.commissionName} · {formatMeetingLocation(event) || "Aula por confirmar"}</p>{conflicted ? <p className="mt-1 text-xs font-bold">{conflictSummary(event.id)}</p> : null}{hasBlockOverlap ? <p className="mt-1 text-xs font-bold">Coincide con bloqueo: {blockLabels.join(", ")}</p> : null}</div>
+                          </article>
+                        );
+                      })}
                     </div>
                   </section>
                 ))}
@@ -245,10 +373,13 @@ export function PlannerSchedule({
         </>
       )}
 
-      <p className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] leading-5 text-slate-500">
-        <span>Oferta del SGA con respaldo de CEITBA. Confirmá horarios y cupos antes de inscribirte.</span>
-        <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">Consultar CEITBA <ExternalLink className="size-3" /></a>
-      </p>
+      <div className="space-y-1 px-1 text-[11px] leading-5 text-slate-500">
+        <p>Traslados entre sedes: SDF ↔ SDT/SDR requiere 30 min; SDT ↔ SDR, 10 min. Las materias sobre un bloqueo se muestran translúcidas.</p>
+        <p className="flex flex-wrap items-center justify-between gap-2">
+          <span>Oferta del SGA con respaldo de CEITBA. Confirmá horarios y cupos antes de inscribirte.</span>
+          <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">Consultar CEITBA <ExternalLink className="size-3" /></a>
+        </p>
+      </div>
     </div>
   );
 }

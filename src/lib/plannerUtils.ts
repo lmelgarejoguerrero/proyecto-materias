@@ -1,4 +1,5 @@
 import type { MateriaPlan, ProgresoMaterias } from "@/types/plan";
+import type { ScheduleBlock } from "@/types/schedule";
 
 export interface PlannerSlot {
   id: string;
@@ -12,10 +13,32 @@ export interface PlannerStorage {
   active?: string;
   plan: Record<string, string[]>;
   commissions: Record<string, Record<string, string>>;
+  blocks: Record<string, ScheduleBlock[]>;
 }
+
+export const PLANNER_DAYS = [
+  "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
+] as const;
+
+const PLANNER_CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function clockMinutes(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+export function isValidPlannerBlock(value: unknown): value is ScheduleBlock {
+  if (!isRecord(value)) return false;
+  const { id, day, from, to, label } = value;
+  if (typeof id !== "string" || !id.trim() || id.length > 100) return false;
+  if (typeof day !== "string" || !PLANNER_DAYS.includes(day as (typeof PLANNER_DAYS)[number])) return false;
+  if (typeof from !== "string" || typeof to !== "string" || !PLANNER_CLOCK.test(from) || !PLANNER_CLOCK.test(to)) return false;
+  if (clockMinutes(from) >= clockMinutes(to)) return false;
+  return typeof label === "string" && label.length <= 60;
 }
 
 export function isPlannerSlotId(id: string): boolean {
@@ -23,7 +46,7 @@ export function isPlannerSlotId(id: string): boolean {
 }
 
 export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
-  if (raw === null) return { plan: {}, commissions: {} };
+  if (raw === null) return { plan: {}, commissions: {}, blocks: {} };
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return null;
@@ -31,7 +54,7 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
     if (!isRecord(source)) return null;
     const plan: Record<string, string[]> = {};
     for (const [slotId, ids] of Object.entries(source)) {
-      if (["version", "slotActivoId", "comisiones"].includes(slotId)) continue;
+      if (["version", "slotActivoId", "comisiones", "bloqueos"].includes(slotId)) continue;
       if (!isPlannerSlotId(slotId) || !Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return null;
       plan[slotId] = [...new Set(ids)];
     }
@@ -48,10 +71,32 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
         commissions[slotId] = rows;
       }
     }
+    const blocks: PlannerStorage["blocks"] = {};
+    if (parsed.bloqueos !== undefined) {
+      if (!isRecord(parsed.bloqueos)) return null;
+      for (const [slotId, list] of Object.entries(parsed.bloqueos)) {
+        if (!isPlannerSlotId(slotId) || !Array.isArray(list) || list.length > 100) return null;
+        const seen = new Set<string>();
+        const rows: ScheduleBlock[] = [];
+        for (const item of list) {
+          if (!isValidPlannerBlock(item) || seen.has(item.id)) return null;
+          seen.add(item.id);
+          rows.push({
+            id: item.id,
+            day: item.day,
+            from: item.from,
+            to: item.to,
+            label: item.label.trim().slice(0, 40),
+          });
+        }
+        blocks[slotId] = rows;
+      }
+    }
     return {
       active: typeof parsed.slotActivoId === "string" && isPlannerSlotId(parsed.slotActivoId) ? parsed.slotActivoId : undefined,
       plan,
       commissions,
+      blocks,
     };
   } catch {
     return null;
@@ -63,6 +108,7 @@ export function restorePlannerSlots(current: PlannerSlot[], stored: PlannerStora
     ...current.map((slot) => slot.id),
     ...Object.keys(stored.plan),
     ...Object.keys(stored.commissions),
+    ...Object.keys(stored.blocks ?? {}),
     ...(stored.active ? [stored.active] : []),
   ]);
   return [...ids].filter(isPlannerSlotId).sort().map((id) => {

@@ -263,6 +263,18 @@ summary::-webkit-details-marker {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent) 35%, transparent);
 }
 
+.schedule-block {
+  border-color: color-mix(in oklab, var(--warn-ink) 46%, var(--color-rule)) !important;
+  background-color: color-mix(in oklab, var(--warn-paper) 82%, transparent);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--warn-ink) 22%, transparent) 0,
+    color-mix(in oklab, var(--warn-ink) 22%, transparent) 5px,
+    transparent 5px,
+    transparent 10px
+  );
+}
+
 .app-dialog { overscroll-behavior: contain; }
 .app-dialog::backdrop {
   background: color-mix(in oklab, var(--color-ink) 38%, transparent);
