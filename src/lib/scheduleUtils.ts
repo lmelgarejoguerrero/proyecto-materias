@@ -93,7 +93,7 @@ export function normalizeScheduleData(data: CeitbaSubjectsResponse): ScheduleOff
               meetings,
               applicants: commission.applicants,
               availableSeats: commission.available_seats,
-              source: commission.source,
+              source: commission.source ?? "ceitba",
             };
             const nameKey = commissionKey(commission.name);
             const existingIndex = commissionIndexes.get(nameKey);
@@ -170,7 +170,8 @@ export function formatCommission(commission: ScheduleCommission): string {
     : commission.availableSeats === 0
       ? " · sin cupo"
       : ` · ${commission.availableSeats} cupo${commission.availableSeats === 1 ? "" : "s"}`;
-  return `Comisión ${commission.name}${seats} · ${meetings}`;
+  const source = commission.source === "sga" ? "SGA" : commission.source === "ceitba" ? "CEITBA" : "";
+  return `${source ? `${source} · ` : ""}Comisión ${commission.name}${seats} · ${meetings}`;
 }
 
 export function timeToMinutes(time: string): number {

@@ -75,6 +75,27 @@ function subjectPeriod(subject: CeitbaSubject): 1 | 2 {
   return Number(subject.course_start.slice(5, 7)) < 7 ? 1 : 2;
 }
 
+function commissionKey(name: string): string {
+  return name.trim().toLocaleLowerCase("es");
+}
+
+function mergeCommissions(
+  existing: CeitbaCommission[] | undefined,
+  incoming: CeitbaCommission[],
+): CeitbaCommission[] {
+  const merged: CeitbaCommission[] = (existing ?? []).map((commission) => ({
+    ...commission,
+    source: commission.source ?? "ceitba",
+  }));
+  for (const commission of incoming) {
+    const key = commissionKey(commission.name);
+    const index = merged.findIndex((item) => commissionKey(item.name) === key);
+    if (index === -1) merged.push(commission);
+    else merged[index] = commission;
+  }
+  return merged;
+}
+
 function sgaCommissions(course: SgaCourse): CeitbaCommission[] {
   return (course.commissions ?? [])
     .map((commission) => ({
@@ -123,7 +144,8 @@ export function mergeSgaScheduleSnapshot(
           )) {
             // Every duplicate must be updated: normalization keeps the last publication.
             found = true;
-            existing.commissions = commissions;
+            // SGA wins per commission; CEITBA commissions missing from the SGA snapshot stay available.
+            existing.commissions = mergeCommissions(existing.commissions, commissions);
             existing.name = course.courseName || existing.name;
             if (course.credits != null) existing.credits = course.credits;
           }

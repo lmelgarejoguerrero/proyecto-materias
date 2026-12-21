@@ -63,6 +63,53 @@ test("a newer partial SGA snapshot keeps courses imported by an older snapshot",
   assert.equal(schedule.normalizeScheduleData(initial).length, 1);
 });
 
+test("SGA overrides its commissions and keeps CEITBA ones missing from the snapshot", () => {
+  const base = {
+    carrera: {
+      "2026": {
+        "2": [{
+          ...baseSubject("A", "Old"),
+          commissions: [
+            { name: "A", schedule: [meeting(undefined, undefined, { classroom: "Old" })] },
+            { name: "B", available_seats: 5, schedule: [meeting("11:00:00", "13:00:00", { classroom: "Ceitba B" })] },
+          ],
+        }],
+      },
+    },
+  };
+  const merged = sga.mergeSgaScheduleSnapshot(base, snapshot([importedCourse("A")]));
+  const commissions = schedule.normalizeScheduleData(merged)[0].commissions;
+  assert.deepEqual(
+    commissions.map((commission) => [commission.name, commission.source, commission.meetings[0].classroom]),
+    [["A", "sga", "Nueva"], ["B", "ceitba", "Ceitba B"]],
+  );
+  assert.equal(commissions[1].availableSeats, 5);
+});
+
+test("an SGA course without usable commissions keeps the CEITBA offering", () => {
+  const base = { carrera: { "2026": { "2": [baseSubject("A", "Ceitba A")] } } };
+  const empty = snapshot([{ ...importedCourse("A"), commissions: [] }]);
+  const merged = sga.mergeSgaScheduleSnapshot(base, empty);
+  const [commission] = schedule.normalizeScheduleData(merged)[0].commissions;
+  assert.equal(commission.source, "ceitba");
+  assert.equal(commission.meetings[0].classroom, "Ceitba A");
+});
+
+test("commission labels show the schedule source before seats and meetings", () => {
+  const normalized = schedule.normalizeScheduleData({ carrera: { "2026": { "2": [baseSubject("A", "101")] } } });
+  assert.equal(
+    schedule.formatCommission(normalized[0].commissions[0]),
+    "CEITBA · Comisión A · Lun 09:00–11:00 101",
+  );
+  const sgaNormalized = schedule.normalizeScheduleData(
+    sga.mergeSgaScheduleSnapshot({}, snapshot([importedCourse("A")])),
+  );
+  assert.equal(
+    schedule.formatCommission(sgaNormalized[0].commissions[0]),
+    "SGA · Comisión A · 2 cupos · Lun 09:00–11:00 Nueva",
+  );
+});
+
 test("snapshot validation rejects malformed schedule values and negative credits", () => {
   assert.ok(sga.parseSgaScheduleSnapshot(JSON.stringify(snapshot([importedCourse("A")]))));
   for (const invalid of [null, {}, snapshot([{ ...importedCourse("A"), credits: -3 }]), snapshot([{ ...importedCourse("A"), commissions: [{ name: "A", meetings: [meeting("25:00", "26:00")] }] }])]) {

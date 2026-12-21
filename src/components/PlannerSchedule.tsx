@@ -37,6 +37,7 @@ interface PlannerScheduleProps {
   sourceError: string | null;
   onRetry?: () => void;
   onSelectCourses?: () => void;
+  standalone?: boolean;
 }
 
 function eventStyle(courseId: string): string {
@@ -46,7 +47,7 @@ function eventStyle(courseId: string): string {
 
 export function PlannerSchedule({
   events, activeLabel, subjectsCount, selectedCount, referenceCount, loading, sourceError,
-  onRetry, onSelectCourses,
+  onRetry, onSelectCourses, standalone = false,
 }: PlannerScheduleProps) {
   const [view, setView] = useState<"semana" | "agenda">("semana");
   const validEvents = events.filter(isValidScheduleMeeting);
@@ -89,8 +90,12 @@ export function PlannerSchedule({
       <div className="flex flex-wrap items-center justify-between gap-2">
         {subjectsCount > 0 ? (
           <p className="text-xs text-slate-500">
-            <span className="font-semibold text-slate-800">Horario</span>
-            <span className="mx-2 text-slate-300" aria-hidden="true">·</span>
+            {standalone ? null : (
+              <>
+                <span className="font-semibold text-slate-800">Horario</span>
+                <span className="mx-2 text-slate-300" aria-hidden="true">·</span>
+              </>
+            )}
             {selectedCount} de {subjectsCount} con comisión
             {hours > 0 ? (
               <>
@@ -99,7 +104,7 @@ export function PlannerSchedule({
               </>
             ) : null}
           </p>
-        ) : <span className="text-xs font-semibold text-slate-800">Horario</span>}
+        ) : standalone ? null : <span className="text-xs font-semibold text-slate-800">Horario</span>}
         <div className="flex flex-wrap items-center gap-2">
           {conflicts.length > 0 ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
@@ -152,8 +157,8 @@ export function PlannerSchedule({
           <div className="max-w-sm">
             <CalendarClock className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 text-sm font-semibold text-slate-800">{subjectsCount === 0 ? "Tu semana empieza con una materia" : "Elegí una comisión para ver tu semana"}</p>
-            <p className="mt-2 text-xs leading-5 text-slate-500">{subjectsCount === 0 ? "Agregá las materias que querés cursar en este cuatrimestre y después elegí sus comisiones." : "En Materias vas a encontrar los días, horarios y cupos publicados para cada comisión."}</p>
-            {onSelectCourses ? <button type="button" onClick={onSelectCourses} className="mt-4 min-h-10 rounded-xl bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 xl:hidden">Ir a materias</button> : null}
+            <p className="mt-2 text-xs leading-5 text-slate-500">{subjectsCount === 0 ? "Agregá las materias que querés cursar en este cuatrimestre y después elegí sus comisiones." : standalone ? "Elegí la comisión de cada materia para armar tu semana." : "En Materias vas a encontrar los días, horarios y cupos publicados para cada comisión."}</p>
+            {onSelectCourses ? <button type="button" onClick={onSelectCourses} className={`mt-4 min-h-10 rounded-xl bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 ${standalone ? "" : "xl:hidden"}`}>{subjectsCount === 0 ? "Agregar materias" : standalone ? "Elegir comisiones" : "Ir a materias"}</button> : null}
           </div>
         </div>
       ) : (
@@ -162,7 +167,7 @@ export function PlannerSchedule({
             view === "semana" ? (
               <div>
                 <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Deslizá para ver la semana o usá Agenda.</p>
-                <div tabIndex={0} role="region" aria-label={`Calendario semanal: ${activeLabel}`} className="max-h-[32rem] overflow-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600">
+                <div tabIndex={0} role="region" aria-label={`Calendario semanal: ${activeLabel}`} className={`${standalone ? "" : "max-h-[32rem]"} overflow-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600`}>
                   <div style={{ minWidth: `${56 + visibleDays.length * 96}px` }}>
                     <div className="sticky top-0 z-20 grid border-b border-slate-200 bg-white" style={{ gridTemplateColumns: gridColumns }}>
                       <div className="sticky left-0 z-30 border-r border-slate-200 bg-white" />

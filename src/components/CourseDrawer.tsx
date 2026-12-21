@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowRight, Check, CheckCircle2, Circle, Clock3, LockKeyhole, Play, Undo2, X } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Circle, Clock3, ExternalLink, LockKeyhole, Play, Undo2, X } from "lucide-react";
 
 import { Modal } from "@/components/Modal";
-import { cumpleCorrelativa, sumarCreditosAprobados } from "@/lib/planUtils";
 import { MINOR_COLORES, MINOR_LABELS } from "@/data/minorsMetadata";
+import { useForoReviews } from "@/hooks/useForoReviews";
+import { cumpleCorrelativa, sumarCreditosAprobados } from "@/lib/planUtils";
+import { difficultyLabel, formatReviewScore } from "@/lib/reviewFormat";
+import { foroItbaCourseUrl } from "@/lib/scheduleUtils";
 import type { EstadoMateria, MateriaPlan, ProgresoMaterias } from "@/types/plan";
 
 interface CourseDrawerProps {
@@ -65,8 +68,12 @@ export function CourseDrawer({
   onOpenCourse,
   onUndo,
 }: CourseDrawerProps) {
+  const { courses: foroReviews, loading: reviewsLoading, error: reviewsError, retry: retryReviews } = useForoReviews(materia ? [materia.id] : []);
   if (!materia) return null;
 
+  const reviews = foroReviews[materia.id];
+  const reviewsUrl = reviews?.url ?? foroItbaCourseUrl(materia.id, materia.nombre);
+  const reviewComments = reviews?.reviews.filter((review) => review.comment) ?? [];
   const estado = progreso[materia.id] ?? "pendiente";
   const approvedCredits = sumarCreditosAprobados(materias, progreso);
   const missingCredits = Math.max(0, materia.creditosRequeridos - approvedCredits);
@@ -189,6 +196,83 @@ export function CourseDrawer({
             ) : (
               <p className="mt-3 text-sm text-slate-500">No tiene correlativas específicas.</p>
             )}
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-xs font-medium text-slate-500">Reseñas de Foro ITBA</p>
+              <a
+                href={reviewsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded text-xs font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                Ver en Foro ITBA <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+            </div>
+
+            {reviewsLoading && !reviews ? (
+              <p className="mt-3 text-xs text-slate-500">Cargando reseñas…</p>
+            ) : reviewsError && !reviews ? (
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                No pudimos cargar las reseñas.{" "}
+                <button type="button" onClick={retryReviews} className="min-h-8 font-semibold text-blue-700">Reintentar</button>
+              </p>
+            ) : reviews?.available && reviews.summary ? (
+              reviews.summary.count > 0 ? (
+                <>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {reviews.summary.count} reseña{reviews.summary.count === 1 ? "" : "s"} de estudiantes
+                  </p>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Dificultad</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">
+                        {formatReviewScore(reviews.summary.difficulty)}<span className="text-xs font-medium text-slate-500">/5</span>
+                      </p>
+                      {reviews.summary.difficulty !== null ? <p className="text-[10px] text-slate-500">{difficultyLabel(reviews.summary.difficulty)}</p> : null}
+                    </div>
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Carga real</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">
+                        {formatReviewScore(reviews.summary.workload)}
+                        {reviews.summary.workload !== null ? <span className="text-xs font-medium text-slate-500">/{materia.creditos}</span> : null}
+                      </p>
+                      <p className="text-[10px] text-slate-500">carga / créditos</p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Utilidad</p>
+                      <p className="mt-1 text-sm font-bold text-slate-900">
+                        {formatReviewScore(reviews.summary.usefulness)}<span className="text-xs font-medium text-slate-500">/5</span>
+                      </p>
+                    </div>
+                  </div>
+                  {reviewComments.length > 0 ? (
+                    <div className="mt-3 space-y-2">
+                      {reviewComments.slice(0, 3).map((review) => {
+                        const meta = [review.careerName, review.termTaken].filter(Boolean).join(" · ") || "Reseña de estudiante";
+                        const scores = [
+                          review.difficulty !== null ? `Dificultad ${formatReviewScore(review.difficulty)}/5` : null,
+                          review.workload !== null ? `Carga ${formatReviewScore(review.workload)}` : null,
+                          review.usefulness !== null ? `Utilidad ${formatReviewScore(review.usefulness)}/5` : null,
+                        ].filter(Boolean).join(" · ");
+                        return (
+                          <article key={review.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                            <p className="text-[11px] text-slate-500">{meta}</p>
+                            <p className="mt-1.5 text-xs leading-5 text-slate-700">{review.comment}</p>
+                            {scores ? <p className="mt-2 text-[10px] text-slate-500">{scores}</p> : null}
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <p className="mt-3 text-xs leading-5 text-slate-500">Todavía no hay reseñas para esta materia.</p>
+              )
+            ) : reviews && !reviews.available ? (
+              <p className="mt-3 text-xs leading-5 text-slate-500">No encontramos reseñas de esta materia en Foro ITBA.</p>
+            ) : null}
           </section>
 
           {dependents.length > 0 ? <section><p className="text-xs font-medium text-slate-500">Abre camino a {dependents.length} materias</p><p className="mt-2 text-xs leading-5 text-slate-500">Estas materias la tienen como correlativa. Pueden requerir otros créditos o materias.</p><div className="mt-3 space-y-1">{dependents.map((item) => <button key={item.id} type="button" onClick={() => onOpenCourse?.(item.id)} disabled={!onOpenCourse} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700 hover:border-blue-300"><span><span className="mr-2 font-mono text-slate-400">{item.id}</span>{item.nombre}</span><ArrowRight className="size-3.5 shrink-0 text-blue-600" /></button>)}</div></section> : null}

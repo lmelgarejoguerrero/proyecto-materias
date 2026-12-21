@@ -11,6 +11,7 @@ import {
 import { CourseDrawer } from "@/components/CourseDrawer";
 import { DashboardView } from "@/components/DashboardView";
 import { Modal } from "@/components/Modal";
+import { PlannerProvider } from "@/components/PlannerProvider";
 import { enriquecerMateriasConMinors } from "@/data/minorsMetadata";
 import planRaw from "@/data/planDeEstudio.json";
 import { useProgreso } from "@/hooks/useProgreso";
@@ -23,19 +24,23 @@ function ViewLoading() {
 }
 const MinorsView = dynamic(() => import("@/components/MinorsView").then((module) => module.MinorsView), { loading: ViewLoading });
 const PlannerView = dynamic(() => import("@/components/PlannerView").then((module) => module.PlannerView), { loading: ViewLoading });
+const ScheduleView = dynamic(() => import("@/components/ScheduleView").then((module) => module.ScheduleView), { loading: ViewLoading });
 const plan = planRaw as PlanDeEstudio;
-type View = "avance" | "minors" | "planificar";
+type View = "avance" | "minors" | "planificar" | "horario";
 type Notice = { message: string; error?: boolean; previous?: ProgresoMaterias; courseId?: string };
 const VIEWS = [
   { id: "avance", label: "Mi avance", description: "Materias y progreso", icon: BookOpenCheck },
   { id: "minors", label: "Mis electivas", description: "Minors y créditos", icon: Layers3 },
-  { id: "planificar", label: "Planificador", description: "Cuatris y horarios", icon: CalendarRange },
+  { id: "planificar", label: "Planificador", description: "Cuatris y materias", icon: CalendarRange },
+  { id: "horario", label: "Horario", description: "Tu semana", icon: Clock3 },
 ] as const;
 const STATUS_LABEL: Record<EstadoMateria, string> = { pendiente: "pendiente", cursando: "cursando", regular: "regular", aprobada: "aprobada" };
 
 function viewFromHash(): View {
   const hash = window.location.hash.slice(1);
-  return hash === "minors" ? "minors" : hash === "planificar" || hash === "planificador" ? "planificar" : "avance";
+  if (hash === "minors") return "minors";
+  if (hash === "horario") return "horario";
+  return hash === "planificar" || hash === "planificador" ? "planificar" : "avance";
 }
 
 export function MallaApp() {
@@ -175,7 +180,7 @@ export function MallaApp() {
   };
 
   const navigation = (mobile = false) => (
-    <nav aria-label={mobile ? "Navegación móvil" : "Secciones principales"} className={mobile ? "grid grid-cols-3 gap-1" : "space-y-1"}>
+    <nav aria-label={mobile ? "Navegación móvil" : "Secciones principales"} className={mobile ? "grid grid-cols-4 gap-1" : "space-y-1"}>
       {VIEWS.map((item) => {
         const Icon = item.icon;
         const active = view === item.id;
@@ -185,11 +190,11 @@ export function MallaApp() {
             type="button"
             onClick={() => changeView(item.id)}
             aria-current={active ? "page" : undefined}
-            className={`flex w-full items-center gap-3 rounded-[10px] transition-[background-color,color,transform] duration-150 ${mobile ? "min-h-12 justify-center px-2" : "min-h-11 px-3 text-left"} ${active ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
+            className={`flex w-full rounded-[10px] transition-[background-color,color,transform] duration-150 ${mobile ? "min-h-14 flex-col items-center justify-center gap-1 px-1 text-center" : "min-h-11 items-center gap-3 px-3 text-left"} ${active ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              <span className="block text-sm font-medium">{item.label}</span>
+            <span className="min-w-0">
+              <span className={`block font-medium ${mobile ? "text-[11px] leading-tight" : "text-sm"}`}>{item.label}</span>
               {!mobile ? <span className={`mt-0.5 block text-xs ${active ? "text-[var(--color-accent-ink)] opacity-80" : "text-slate-500"}`}>{item.description}</span> : null}
             </span>
           </button>
@@ -348,7 +353,13 @@ export function MallaApp() {
 
           {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onPlan={() => changeView("planificar")} />
             : view === "minors" ? <MinorsView key={`minors-${dataRevision}`} materias={materias} progreso={progreso} onOpenCourse={setSelectedCourseId} />
-            : <PlannerView key={`planner-${dataRevision}`} materias={materias} progreso={progreso} materiasHabilitadas={materiasHabilitadas} onOpenCourse={setSelectedCourseId} />}
+            : (
+              <PlannerProvider key={`planner-${dataRevision}`} materias={materias} progreso={progreso}>
+                {view === "planificar"
+                  ? <PlannerView onOpenCourse={setSelectedCourseId} onOpenSchedule={() => changeView("horario")} />
+                  : <ScheduleView onOpenPlanner={() => changeView("planificar")} onOpenCourse={setSelectedCourseId} />}
+              </PlannerProvider>
+            )}
           {courseCount("cursando") > 0 && view === "avance" ? <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4"><div><p className="text-sm font-semibold text-blue-800">¿Terminaste la cursada?</p><p className="mt-1 text-xs text-blue-700">Pasá tus {courseCount("cursando")} materias en curso a regulares.</p></div><button type="button" onClick={() => setConfirmation("regularize")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 text-xs font-semibold text-blue-700"><Check className="size-4" /> Cerrar cursada</button></div> : null}
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] leading-5 text-slate-400"><span>Mi carrera · Gestión de Negocios · Plan L20</span><span>Verificá la oferta y los requisitos de inscripción en el SGA.</span></footer>
         </main>
