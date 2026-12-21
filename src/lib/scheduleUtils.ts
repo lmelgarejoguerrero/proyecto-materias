@@ -140,13 +140,28 @@ export function findReferenceOffering(
   year: number,
   period: AcademicPeriod,
 ): ScheduleOffering | undefined {
-  return offerings.find(
-    (offering) =>
-      offering.courseId === courseId &&
-      offering.year === year &&
-      offering.period !== period &&
-      offering.commissions.length > 0,
-  );
+  const periodIndex = (offeringYear: number, offeringPeriod: AcademicPeriod) =>
+    offeringYear * 2 + (offeringPeriod - 1);
+  const targetIndex = periodIndex(year, period);
+  // Fall back to the closest published offering, even from another year, so
+  // planning a future term still shows the latest known schedule as reference.
+  return offerings
+    .filter(
+      (offering) =>
+        offering.courseId === courseId &&
+        !(offering.year === year && offering.period === period) &&
+        offering.commissions.length > 0,
+    )
+    .sort((left, right) => {
+      const distance =
+        Math.abs(periodIndex(left.year, left.period) - targetIndex) -
+        Math.abs(periodIndex(right.year, right.period) - targetIndex);
+      if (distance !== 0) return distance;
+      const sameYear =
+        Number(right.year === year) - Number(left.year === year);
+      if (sameYear !== 0) return sameYear;
+      return periodIndex(left.year, left.period) - periodIndex(right.year, right.period);
+    })[0];
 }
 
 export function formatMeeting(meeting: CeitbaScheduleMeeting): string {

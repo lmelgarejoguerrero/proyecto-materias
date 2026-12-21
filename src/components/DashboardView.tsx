@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
+  Check,
   CheckCircle2,
   ChevronRight,
   CircleDashed,
@@ -11,6 +12,7 @@ import {
   LayoutGrid,
   List,
   Search,
+  SquareCheck,
   X,
 } from "lucide-react";
 
@@ -27,6 +29,7 @@ interface DashboardViewProps {
   progreso: ProgresoMaterias;
   estadoVisualPorMateria: Record<string, EstadoVisualMateria>;
   onOpenCourse: (materiaId: string) => void;
+  onSetEstados?: (materiaIds: string[], estado: EstadoMateria) => void;
   onPlan?: () => void;
 }
 
@@ -76,6 +79,7 @@ const SCOPES: { id: Scope; label: string }[] = [
 ];
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+const EMPTY_SELECTION = new Set<string>();
 
 function normalizeSearch(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
@@ -92,32 +96,60 @@ function belongsToScope(materia: MateriaPlan, scope: Scope) {
   return materia.grupo === "electiva-proyecto-final" || materia.grupo === "skills-complementarias";
 }
 
+function SelectionMark({ selected }: { selected: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid size-5 shrink-0 place-items-center rounded-md border transition ${
+        selected ? "border-blue-500 bg-blue-600 text-white" : "border-slate-300 bg-white text-transparent"
+      }`}
+    >
+      <Check className="size-3.5" strokeWidth={3} />
+    </span>
+  );
+}
+
 function CourseCard({
   materia,
   estado,
   onOpen,
+  onToggle,
+  selectionMode = false,
+  selected = false,
   compact = false,
 }: {
   materia: MateriaPlan;
   estado: EstadoVisualMateria;
   onOpen: (id: string) => void;
+  onToggle?: (id: string) => void;
+  selectionMode?: boolean;
+  selected?: boolean;
   compact?: boolean;
 }) {
   return (
     <button
       type="button"
       data-testid={`course-${materia.id}`}
-      onClick={() => onOpen(materia.id)}
+      data-selected={selectionMode && selected ? "true" : undefined}
+      aria-pressed={selectionMode ? selected : undefined}
+      onClick={() => (selectionMode ? onToggle?.(materia.id) : onOpen(materia.id))}
       className={`dashboard-course-card group w-full rounded-[10px] border border-slate-200 bg-white text-left transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 ${FOCUS} ${
         compact ? "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" : "flex min-h-32 flex-col justify-between p-3.5"
       }`}
     >
+      {compact && selectionMode ? <SelectionMark selected={selected} /> : null}
       <div className={`flex min-w-0 items-start gap-3 ${compact ? "flex-1 basis-48" : "w-full justify-between"}`}>
         <div className="min-w-0 flex-1">
           <span className="font-mono text-[11px] font-medium tracking-wide text-slate-500">{materia.id}</span>
           <p className={`${compact ? "mt-0.5" : "mt-2"} text-sm font-semibold leading-relaxed text-slate-950`}>{materia.nombre}</p>
         </div>
-        {!compact ? <ChevronRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" /> : null}
+        {!compact ? (
+          selectionMode ? (
+            <SelectionMark selected={selected} />
+          ) : (
+            <ChevronRight aria-hidden="true" className="mt-1 size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
+          )
+        ) : null}
       </div>
       <div className={`flex items-center justify-between gap-3 ${compact ? "ml-auto" : "mt-4 w-full"}`}>
         <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold ${STATE_STYLES[estado]}`}>
@@ -129,7 +161,7 @@ function CourseCard({
         </span>
       </div>
       {materia.estadoOferta === "inactiva" ? <span className="mt-2 text-[11px] font-medium text-amber-700 dark:text-amber-300">Oferta inactiva</span> : null}
-      {compact ? <ChevronRight aria-hidden="true" className="hidden size-4 shrink-0 text-slate-400 sm:block" /> : null}
+      {compact && !selectionMode ? <ChevronRight aria-hidden="true" className="hidden size-4 shrink-0 text-slate-400 sm:block" /> : null}
     </button>
   );
 }
@@ -139,6 +171,7 @@ export function DashboardView({
   progreso,
   estadoVisualPorMateria,
   onOpenCourse,
+  onSetEstados,
   onPlan,
 }: DashboardViewProps) {
   const [scope, setScope] = useState<Scope>("plan");
@@ -147,6 +180,12 @@ export function DashboardView({
   const [electiveGroup, setElectiveGroup] = useState<ElectiveGroup>("todas");
   const [onlyActive, setOnlyActive] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("tarjetas");
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [bulkState, setBulkState] = useState<EstadoMateria>("aprobada");
+  const [selection, setSelection] = useState<{ key: string; ids: Set<string> }>({
+    key: "",
+    ids: new Set(),
+  });
 
   const summary = useMemo(() => {
     const base = materias.filter((materia) => materia.grupo === "obligatoria");
@@ -213,6 +252,62 @@ export function DashboardView({
     }
     return [...grouped.entries()].sort(([a], [b]) => a - b);
   }, [filtered]);
+
+  const filterKey = [scope, search.trim(), filterState, electiveGroup, onlyActive ? "1" : "0"].join("|");
+  const selectedIds = selectionMode && selection.key === filterKey ? selection.ids : EMPTY_SELECTION;
+  const selectedVisibleCount = filtered.reduce(
+    (total, materia) => total + Number(selectedIds.has(materia.id)),
+    0,
+  );
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((materia) => selectedIds.has(materia.id));
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelection({ key: "", ids: new Set() });
+  };
+  const toggleSelectionMode = () => {
+    if (selectionMode) {
+      exitSelectionMode();
+      return;
+    }
+    setSelection({ key: filterKey, ids: new Set() });
+    setSelectionMode(true);
+  };
+  const toggleSelected = (materiaId: string) => {
+    setSelection((current) => {
+      const ids = new Set(current.key === filterKey ? current.ids : []);
+      if (ids.has(materiaId)) ids.delete(materiaId);
+      else ids.add(materiaId);
+      return { key: filterKey, ids };
+    });
+  };
+  const toggleSelectVisible = () => {
+    if (filtered.length === 0) return;
+    setSelection({
+      key: filterKey,
+      ids: allVisibleSelected ? new Set() : new Set(filtered.map((materia) => materia.id)),
+    });
+  };
+  const applyBulkState = () => {
+    if (!onSetEstados || selectedVisibleCount === 0) return;
+    const ids = filtered
+      .filter((materia) => selectedIds.has(materia.id))
+      .map((materia) => materia.id);
+    onSetEstados(ids, bulkState);
+    exitSelectionMode();
+  };
+
+  useEffect(() => {
+    if (!selectionMode) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setSelectionMode(false);
+      setSelection({ key: "", ids: new Set() });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectionMode]);
 
   const hasFilters = search.trim().length > 0 || filterState !== "todas" || (scope === "electivas" && electiveGroup !== "todas") || onlyActive;
   const courseLayout = viewMode === "lista" ? "grid gap-2" : "grid gap-3 sm:grid-cols-2";
@@ -283,12 +378,29 @@ export function DashboardView({
       <section id="course-catalog" aria-label="Materias" className="scroll-mt-28 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-slate-950">Materias</h2>
-          <div role="group" aria-label="Vista de materias" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
-            {([{ id: "tarjetas", label: "Vista de tarjetas", icon: LayoutGrid }, { id: "lista", label: "Vista de lista", icon: List }] as const).map(({ id, label, icon: Icon }) => (
-              <button key={id} type="button" aria-label={label} title={label} aria-pressed={viewMode === id} onClick={() => setViewMode(id)} className={`flex size-9 items-center justify-center rounded-md transition ${FOCUS} ${viewMode === id ? "bg-slate-100 text-slate-950" : "text-slate-500 hover:bg-slate-50"}`}>
-                <Icon aria-hidden="true" className="size-4" />
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSelectionMode}
+              aria-pressed={selectionMode}
+              disabled={!selectionMode && filtered.length === 0}
+              title="Seleccionar varias materias para cambiar su estado"
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS} ${
+                selectionMode
+                  ? "border-blue-200 bg-blue-50 text-blue-700"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-950"
+              }`}
+            >
+              {selectionMode ? <X aria-hidden="true" className="size-3.5" /> : <SquareCheck aria-hidden="true" className="size-3.5" />}
+              {selectionMode ? "Salir" : "Seleccionar"}
+            </button>
+            <div role="group" aria-label="Vista de materias" className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+              {([{ id: "tarjetas", label: "Vista de tarjetas", icon: LayoutGrid }, { id: "lista", label: "Vista de lista", icon: List }] as const).map(({ id, label, icon: Icon }) => (
+                <button key={id} type="button" aria-label={label} title={label} aria-pressed={viewMode === id} onClick={() => setViewMode(id)} className={`flex size-9 items-center justify-center rounded-md transition ${FOCUS} ${viewMode === id ? "bg-slate-100 text-slate-950" : "text-slate-500 hover:bg-slate-50"}`}>
+                  <Icon aria-hidden="true" className="size-4" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -367,7 +479,7 @@ export function DashboardView({
                 {[...terms.entries()].sort(([a], [b]) => a - b).map(([term, courses]) => (
                   <article key={term} aria-labelledby={`term-${term}`}>
                     <div className="mb-3 flex items-center justify-between"><h4 id={`term-${term}`} className="text-xs font-semibold text-slate-600">{term % 2 === 1 ? "1.er" : "2.º"} cuatrimestre</h4><span className="text-[11px] text-slate-500">{courses.length} {courses.length === 1 ? "materia" : "materias"}</span></div>
-                    <div className={courseLayout}>{courses.map((materia) => <CourseCard key={materia.id} materia={materia} estado={estadoVisualPorMateria[materia.id] ?? "pendiente"} onOpen={onOpenCourse} compact={viewMode === "lista"} />)}</div>
+                    <div className={courseLayout}>{courses.map((materia) => <CourseCard key={materia.id} materia={materia} estado={estadoVisualPorMateria[materia.id] ?? "pendiente"} onOpen={onOpenCourse} onToggle={toggleSelected} selectionMode={selectionMode} selected={selectedIds.has(materia.id)} compact={viewMode === "lista"} />)}</div>
                   </article>
                 ))}
               </div>
@@ -380,7 +492,7 @@ export function DashboardView({
           return (
             <section key={group} aria-labelledby={`group-${group}`}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3"><h3 id={`group-${group}`} className="text-base font-semibold text-slate-950">{GROUP_LABELS[group]}</h3><span className="text-xs text-slate-500">{courses.length} {courses.length === 1 ? "materia" : "materias"}</span></div>
-              <div className={viewMode === "lista" ? "grid gap-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>{courses.map((materia) => <CourseCard key={materia.id} materia={materia} estado={estadoVisualPorMateria[materia.id] ?? "pendiente"} onOpen={onOpenCourse} compact={viewMode === "lista"} />)}</div>
+              <div className={viewMode === "lista" ? "grid gap-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}>{courses.map((materia) => <CourseCard key={materia.id} materia={materia} estado={estadoVisualPorMateria[materia.id] ?? "pendiente"} onOpen={onOpenCourse} onToggle={toggleSelected} selectionMode={selectionMode} selected={selectedIds.has(materia.id)} compact={viewMode === "lista"} />)}</div>
             </section>
           );
         })}
@@ -391,6 +503,61 @@ export function DashboardView({
           <h3 className="text-base font-semibold text-slate-900">Sin resultados</h3>
           <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">{search.trim() ? `Nada para “${search.trim()}”. Probá otro nombre o buscá en todo el plan.` : "Ninguna materia coincide con estos filtros."}</p>
           <button type="button" onClick={() => { clearFilters(); setScope("todas"); }} className={`mt-4 min-h-10 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 ${FOCUS}`}>Ver todas</button>
+        </div>
+      ) : null}
+
+      {selectionMode ? (
+        <div className="sticky bottom-4 z-40">
+          <div
+            role="region"
+            aria-label="Acciones de selección múltiple"
+            className="flex flex-col gap-3 rounded-[14px] border border-slate-200 bg-white p-3 shadow-[var(--shadow-lift)] sm:flex-row sm:items-center sm:justify-between sm:px-4"
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span role="status" aria-live="polite" className="font-semibold text-slate-900">
+                {selectedVisibleCount} {selectedVisibleCount === 1 ? "seleccionada" : "seleccionadas"}
+              </span>
+              <button
+                type="button"
+                onClick={toggleSelectVisible}
+                disabled={filtered.length === 0}
+                className={`min-h-8 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50 ${FOCUS}`}
+              >
+                {allVisibleSelected ? "Quitar selección" : filtered.length === 1 ? "Seleccionar la visible" : `Seleccionar las ${filtered.length} visibles`}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 sm:flex-none">
+                <span className="hidden text-xs text-slate-500 sm:inline">Marcar como</span>
+                <select
+                  value={bulkState}
+                  onChange={(event) => setBulkState(event.target.value as EstadoMateria)}
+                  aria-label="Marcar seleccionadas como"
+                  className="h-full min-w-0 flex-1 bg-transparent text-xs font-semibold text-slate-700 outline-none sm:flex-none"
+                >
+                  <option value="aprobada">Aprobadas</option>
+                  <option value="cursando">En curso</option>
+                  <option value="regular">Regulares</option>
+                  <option value="pendiente">Pendientes</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={applyBulkState}
+                disabled={selectedVisibleCount === 0 || !onSetEstados}
+                className={`inline-flex min-h-10 min-w-24 items-center justify-center rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-400 ${FOCUS}`}
+              >
+                {selectedVisibleCount > 0 ? `Aplicar (${selectedVisibleCount})` : "Aplicar"}
+              </button>
+              <button
+                type="button"
+                onClick={exitSelectionMode}
+                className={`inline-flex min-h-10 items-center rounded-lg px-2.5 text-xs font-semibold text-slate-500 transition hover:text-slate-950 ${FOCUS}`}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </div>

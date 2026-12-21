@@ -134,7 +134,7 @@ export function PlannerSchedule({
       {referenceCount > 0 ? (
         <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <span>{referenceCount} {referenceCount === 1 ? "materia usa" : "materias usan"} horarios del otro cuatrimestre del mismo año. Son una referencia; confirmalos cuando se publique la oferta de este período.</span>
+          <span>{referenceCount} {referenceCount === 1 ? "materia usa" : "materias usan"} horarios de otra oferta publicada como referencia. Confirmalos cuando se publique la oferta de este período.</span>
         </div>
       ) : null}
 

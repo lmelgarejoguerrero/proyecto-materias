@@ -160,6 +160,26 @@ export function MallaApp() {
     setNotice({ message: `${materias.find((m) => m.id === courseId)?.nombre ?? "Materia"}: ${STATUS_LABEL[status]}.`, previous: { ...progreso }, courseId });
     actualizarEstadosMasivos([courseId], status);
   };
+  const setCourseStatuses = (courseIds: string[], status: EstadoMateria) => {
+    const changed = courseIds.filter((id) => (progreso[id] ?? "pendiente") !== status);
+    if (changed.length === 0) {
+      setNotice({ message: "Las materias seleccionadas ya estaban en ese estado." });
+      return;
+    }
+    const previous = { ...progreso };
+    const labels: Record<EstadoMateria, [string, string]> = {
+      pendiente: ["pendiente", "pendientes"],
+      cursando: ["en curso", "en curso"],
+      regular: ["regular", "regulares"],
+      aprobada: ["aprobada", "aprobadas"],
+    };
+    const singular = changed.length === 1;
+    actualizarEstadosMasivos(changed, status);
+    setNotice({
+      message: `${changed.length} ${singular ? "materia marcada" : "materias marcadas"} como ${labels[status][singular ? 0 : 1]}.`,
+      previous,
+    });
+  };
   const undo = () => {
     if (!notice?.previous) return;
     reemplazarProgreso(notice.previous);
@@ -351,7 +371,7 @@ export function MallaApp() {
             </section>
           ) : null}
 
-          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onPlan={() => changeView("planificar")} />
+          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onSetEstados={setCourseStatuses} onPlan={() => changeView("planificar")} />
             : view === "minors" ? <MinorsView key={`minors-${dataRevision}`} materias={materias} progreso={progreso} onOpenCourse={setSelectedCourseId} />
             : (
               <PlannerProvider key={`planner-${dataRevision}`} materias={materias} progreso={progreso}>

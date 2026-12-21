@@ -117,6 +117,20 @@ test("snapshot validation rejects malformed schedule values and negative credits
   }
 });
 
+test("reference schedules come from the closest published offering, even another year", () => {
+  const offering = (year, period, count = 1) => ({
+    courseId: "A", courseName: "A", year, period, courseStart: "", courseEnd: "",
+    commissions: Array.from({ length: count }, (_, index) => ({ id: `c${index}` })),
+  });
+  const list = [offering(2025, 2), offering(2026, 2), offering(2025, 1, 0)];
+  assert.equal(schedule.findReferenceOffering(list, "A", 2027, 1).year, 2026);
+  assert.equal(schedule.findReferenceOffering(list, "A", 2027, 1).period, 2);
+  assert.equal(schedule.findReferenceOffering(list, "A", 2025, 1).year, 2025);
+  assert.equal(schedule.findReferenceOffering([offering(2026, 1), offering(2026, 2)], "A", 2026, 1).period, 2);
+  assert.equal(schedule.findReferenceOffering([offering(2026, 2)], "A", 2026, 2), undefined);
+  assert.equal(schedule.findReferenceOffering([], "A", 2027, 1), undefined);
+});
+
 test("normalization skips malformed publications without losing valid offerings", () => {
   const result = schedule.normalizeScheduleData({ bad: null, career: { year: { subjects: [null, baseSubject("A", "101"), { ...baseSubject("B", "101"), course_start: "invalid" }] } } });
   assert.deepEqual(result.map((item) => item.courseId), ["A"]);

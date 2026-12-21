@@ -256,6 +256,13 @@ summary::-webkit-details-marker {
   border-color: color-mix(in oklab, var(--color-accent) 35%, var(--color-rule)) !important;
 }
 
+.dashboard-course-card[data-selected="true"],
+.dashboard-course-card[data-selected="true"]:hover {
+  background-color: color-mix(in oklab, var(--color-accent-soft) 65%, var(--surface)) !important;
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
 .app-dialog { overscroll-behavior: contain; }
 .app-dialog::backdrop {
   background: color-mix(in oklab, var(--color-ink) 38%, transparent);
