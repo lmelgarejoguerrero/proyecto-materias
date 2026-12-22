@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertCircle, ArrowDownToLine, BookOpenCheck, CalendarRange,
-  Check, CheckCircle2, ChevronDown, Clock3, Download, GraduationCap,
+  Check, CheckCircle2, ChevronDown, ClipboardPaste, Clock3, Download, GraduationCap,
   Layers3, Moon, RotateCcw, Sun, Undo2, Upload, X,
 } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { CourseDrawer } from "@/components/CourseDrawer";
 import { DashboardView } from "@/components/DashboardView";
 import { Modal } from "@/components/Modal";
 import { PlannerProvider } from "@/components/PlannerProvider";
+import { SgaImportModal, leerPortapapelesSga } from "@/components/SgaImportModal";
 import { enriquecerMateriasConMinors } from "@/data/minorsMetadata";
 import planRaw from "@/data/planDeEstudio.json";
 import { useProgreso } from "@/hooks/useProgreso";
@@ -51,6 +52,7 @@ export function MallaApp() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [confirmation, setConfirmation] = useState<"reset" | "regularize" | null>(null);
   const [pendingBackup, setPendingBackup] = useState<{ data: BackupValidado; name: string } | null>(null);
+  const [sgaImport, setSgaImport] = useState<{ open: boolean; clipboard: Promise<string | null> | null }>({ open: false, clipboard: null });
   const [dataRevision, setDataRevision] = useState(0);
   const importRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
@@ -195,6 +197,18 @@ export function MallaApp() {
     reemplazarProgreso(notice.previous);
     setNotice({ message: "Cambio deshecho. Recuperaste el estado anterior." });
   };
+  // Clipboard read starts inside the click so the browser keeps the user gesture.
+  const openSgaImport = () => setSgaImport({ open: true, clipboard: leerPortapapelesSga() });
+  const closeSgaImport = () => setSgaImport({ open: false, clipboard: null });
+  const applySgaImport = (statuses: ProgresoMaterias, changedCount: number) => {
+    const previous = { ...progreso };
+    reemplazarProgreso({ ...progreso, ...statuses });
+    closeSgaImport();
+    setNotice({
+      message: `${changedCount} ${changedCount === 1 ? "materia actualizada" : "materias actualizadas"} desde el SGA.`,
+      previous,
+    });
+  };
   const confirmAction = () => {
     const previous = { ...progreso };
     if (confirmation === "reset") resetearProgreso();
@@ -263,7 +277,8 @@ export function MallaApp() {
                 <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="absolute right-0 top-12 z-50 w-64 rounded-[14px] border border-slate-200 bg-white p-2 shadow-[var(--shadow-lift)]">
-                <p className="px-3 py-2 text-xs leading-5 text-slate-500">Tu progreso vive en este navegador. Llevate una copia cuando quieras.</p>
+                <p className="px-3 py-2 text-xs leading-5 text-slate-500">Tu progreso vive en este navegador. Importalo del SGA o llevate una copia.</p>
+                <button type="button" onClick={() => { closeMenu(); openSgaImport(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA</button>
                 <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" aria-hidden="true" /> Descargar copia</button>
                 <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" aria-hidden="true" /> Restaurar copia</button>
                 <div className="my-1 border-t border-slate-100" />
@@ -329,13 +344,22 @@ export function MallaApp() {
               </h1>
             </div>
             {view === "avance" ? (
-              <button
-                type="button"
-                onClick={() => changeView("planificar")}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-[background-color,transform] duration-150 hover:bg-[var(--color-accent-deep)] active:translate-y-px"
-              >
-                <CalendarRange className="size-4" aria-hidden="true" /> Armar cuatrimestre
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={openSgaImport}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-950"
+                >
+                  <ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeView("planificar")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-[background-color,transform] duration-150 hover:bg-[var(--color-accent-deep)] active:translate-y-px"
+                >
+                  <CalendarRange className="size-4" aria-hidden="true" /> Armar cuatrimestre
+                </button>
+              </div>
             ) : null}
           </div>
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
@@ -399,6 +423,16 @@ export function MallaApp() {
 
       {notice ? <div role={notice.error ? "alert" : "status"} className={`fixed bottom-5 left-4 right-4 z-[70] flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-xl sm:left-auto sm:max-w-lg ${notice.error ? "border-rose-200" : "border-slate-200"}`}><span className={notice.error ? "text-rose-700" : "text-emerald-700"}>{notice.error ? <AlertCircle className="size-5" /> : <CheckCircle2 className="size-5" />}</span><p className="flex-1 text-sm text-slate-700">{notice.message}</p>{notice.previous ? <button type="button" onClick={undo} className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-700">Deshacer</button> : null}<button type="button" aria-label="Cerrar aviso" onClick={() => setNotice(null)} className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X className="size-4" /></button></div> : null}
       <CourseDrawer materia={selectedCourse} materias={materias} progreso={progreso} habilitada={selectedCourse ? materiasHabilitadas[selectedCourse.id] ?? false : false} onClose={closeCourse} onSetEstado={setCourseStatus} onOpenCourse={setSelectedCourseId} onUndo={notice?.previous && notice.courseId === selectedCourseId ? undo : undefined} />
+      {sgaImport.open ? (
+        <SgaImportModal
+          open
+          onClose={closeSgaImport}
+          materias={materias}
+          progreso={progreso}
+          clipboardPromise={sgaImport.clipboard}
+          onApply={applySgaImport}
+        />
+      ) : null}
       <Modal open={confirmation !== null || pendingBackup !== null} onClose={() => { setConfirmation(null); setPendingBackup(null); }} labelledBy="confirm-title" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6">
         <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-blue-50 text-blue-700">{pendingBackup ? <Upload className="size-5" /> : <Undo2 className="size-5" />}</span>
         <h2 id="confirm-title" className="text-xl font-semibold tracking-tight">{pendingBackup ? "Restaurar tu copia" : confirmation === "reset" ? "¿Reiniciar los estados?" : "¿Cerrar la cursada?"}</h2>
