@@ -26,7 +26,7 @@ const COURSE_LINE = /^(.{0,64}?)(\d{2}\.\d{2})(?!\d)(.*)$/u;
 const MARK_ONLY_LINE = /^[✓✔✅☑\ufe0f\s|]+$/u;
 const CURSADA_GRADE =
   /(\d{1,2}(?:[.,]\d+)?|Aprobado|Aprobada|Ausente)\s+(Primer|Segundo|1\s*[°º]|2\s*[°º]|1(?:er|ro)\.?|2(?:do)\.?)\s*Cuat(?:rimestre)?\.?\s*(?:de\s+)?(20\d{2})/gi;
-const FINAL_GRADE = /(\d{1,2}(?:[.,]\d+)?)\s*\(\s*\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\s*\)/g;
+const FINAL_GRADE = /(\d{1,2}(?:[.,]\d+)?)\s*\(?\s*\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\s*\)?/g;
 const FINAL_ABSENT = /\bAusente\b\s*(?:\([^)]*\))?/i;
 const FINAL_APPROVED_WORD = /\b(?:Aprobado|Aprobada)\b/i;
 const CURSANDO_WORD = /\bCursando\b/i;

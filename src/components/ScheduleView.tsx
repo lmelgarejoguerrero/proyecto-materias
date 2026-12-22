@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Info, ListChecks, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Info, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { AddCourseModal } from "@/components/AddCourseModal";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
@@ -17,7 +17,7 @@ interface ScheduleViewProps {
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
 
-export function ScheduleView({ onOpenPlanner, onOpenCourse }: ScheduleViewProps) {
+export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
   const {
     storageError, activeSlot, activeSlotId, activeCourses, activeScheduleRows, activeEvents, activeBlocks,
     selectedScheduleCount, selectedReferenceCount, activeCredits, scheduleLoading, scheduleError,
@@ -50,25 +50,16 @@ export function ScheduleView({ onOpenPlanner, onOpenCourse }: ScheduleViewProps)
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="min-w-0">
             <h2 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-slate-950">{activeSlot?.label}</h2>
-            <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} de {MAX_CREDITS} cr</p>
+            <p className="mt-1 text-xs text-slate-500">{activeCourses.length} {activeCourses.length === 1 ? "materia" : "materias"} · {activeCredits} de {MAX_CREDITS} cr</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenPlanner}
-              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-950 ${FOCUS}`}
-            >
-              <ListChecks className="size-4" /> Planificador
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              disabled={!hydrated}
-              className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${FOCUS}`}
-            >
-              <Plus className="size-4" /> Agregar materia
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            disabled={!hydrated}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 sm:self-auto ${FOCUS}`}
+          >
+            <Plus className="size-4" /> Agregar materia
+          </button>
         </div>
 
         <div className="p-4 sm:p-5">
@@ -87,11 +78,12 @@ export function ScheduleView({ onOpenPlanner, onOpenCourse }: ScheduleViewProps)
           />
         </div>
 
-        <ScheduleBlocks />
-
-        <section ref={commissionsRef} aria-labelledby="schedule-commissions-title" className="scroll-mt-24 border-t border-slate-200 p-4 sm:p-5">
-          <h3 id="schedule-commissions-title" className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Comisiones</h3>
-          {activeCourses.length > 0 ? (
+        {activeCourses.length > 0 ? (
+          <section ref={commissionsRef} aria-labelledby="schedule-commissions-title" className="scroll-mt-24 border-t border-slate-200 p-4 sm:p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 id="schedule-commissions-title" className="text-sm font-semibold text-slate-900">Materias y comisiones</h3>
+              <p className="text-xs text-slate-500">Elegí la comisión de cada materia para actualizar tu semana.</p>
+            </div>
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {activeScheduleRows.map(({ course, offering, isReference }) => (
                 <article key={`${activeSlotId}-${course.id}`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -135,35 +127,15 @@ export function ScheduleView({ onOpenPlanner, onOpenCourse }: ScheduleViewProps)
                 type="button"
                 onClick={() => setAddOpen(true)}
                 disabled={!hydrated}
-                className={`flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-3 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+                className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-3 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
               >
                 <Plus className="size-4" /> Agregar materia
               </button>
             </div>
-          ) : (
-            <div className="mt-3 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center">
-              <p className="text-sm font-semibold text-slate-800">Sin materias en este cuatrimestre</p>
-              <p className="mt-1 text-xs text-slate-500">Agregá una materia acá mismo y elegí su comisión.</p>
-              <div className="mt-3 flex flex-wrap justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAddOpen(true)}
-                  disabled={!hydrated}
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 ${FOCUS}`}
-                >
-                  <Plus className="size-4" /> Agregar materia
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenPlanner}
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-950 ${FOCUS}`}
-                >
-                  <ListChecks className="size-4" /> Ir al Planificador
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
+          </section>
+        ) : null}
+
+        <ScheduleBlocks />
       </section>
 
       <AddCourseModal open={addOpen} onClose={() => setAddOpen(false)} />

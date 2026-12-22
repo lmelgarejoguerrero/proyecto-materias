@@ -44,31 +44,13 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
           <button type="button" onClick={undoRemove} className="inline-flex min-h-9 items-center gap-1.5 font-bold"><RotateCcw className="size-3.5" /> Deshacer</button>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1">
-        <p className="text-xs text-slate-500">
-          <strong className="font-semibold text-slate-900">{totals.subjects}</strong> materias
-          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
-          <strong className="font-semibold text-slate-900">{totals.credits}</strong> créditos
-          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
-          <strong className="font-semibold text-slate-900">{totals.terms}</strong> cuatrimestres
-        </p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium">
-          <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-            Horarios CEITBA <ExternalLink className="size-3" />
-          </a>
-          <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-            Reseñas Foro ITBA <ExternalLink className="size-3" />
-          </a>
-        </div>
-      </div>
-
       <PlannerTerms />
 
       <section className="min-w-0 overflow-hidden rounded-[14px] border border-slate-200 bg-white">
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="min-w-0">
             <h2 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-slate-950">{activeSlot?.label}</h2>
-            <p className="mt-1 text-xs text-slate-500">{activeCourses.length} materias · {activeCredits} de {MAX_CREDITS} cr</p>
+            <p className="mt-1 text-xs text-slate-500">{activeCourses.length} {activeCourses.length === 1 ? "materia" : "materias"} · {activeCredits} de {MAX_CREDITS} cr</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -207,11 +189,37 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
               <div>
                 <p className="text-sm font-semibold text-slate-800">Cuatrimestre vacío</p>
                 <p className="mt-1 text-xs text-slate-500">Agregá materias y elegí la comisión.</p>
+                <button
+                  type="button"
+                  onClick={() => setAddOpen(true)}
+                  disabled={!hydrated}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                >
+                  <Plus className="size-4" /> Agregar materia
+                </button>
               </div>
             </div>
           )}
         </div>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-200 px-1 pt-4 text-[11px] leading-5 text-slate-500">
+        <p>
+          <strong className="font-semibold text-slate-700">{totals.subjects}</strong> materias planificadas
+          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+          <strong className="font-semibold text-slate-700">{totals.credits}</strong> créditos
+          <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+          <strong className="font-semibold text-slate-700">{totals.terms}</strong> {totals.terms === 1 ? "cuatrimestre" : "cuatrimestres"}
+        </p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 font-medium">
+          <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+            Horarios CEITBA <ExternalLink className="size-3" />
+          </a>
+          <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
+            Reseñas Foro ITBA <ExternalLink className="size-3" />
+          </a>
+        </div>
+      </div>
 
       <AddCourseModal open={addOpen} onClose={() => setAddOpen(false)} />
     </div>

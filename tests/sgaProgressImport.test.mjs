@@ -333,6 +333,19 @@ test("un texto ajeno al SGA no inventa materias", () => {
   assert.deepEqual(result.unknownCourseIds, []);
 });
 
+test("acepta filas del Analítico de notas con la nota final", () => {
+  const text = `
+Analítico de notas
+Materia Nota Fecha Acta
+71.20 - Informática General (3 Créditos)
+7 22/07/2025 Acta: 85425
+81.67 - Logística E-commerce (3 Créditos)
+4,50 (10/12/2025) Acta: 11111
+`;
+  const result = parseSgaProgress(text, materias);
+  assert.deepEqual(result.statuses, { "71.20": "aprobada", "81.67": "aprobada" });
+});
+
 test("previewSgaProgress separa cambios de materias que ya coinciden", () => {
   const result = parseSgaProgress(SGA_TEXT, materias);
   const preview = previewSgaProgress(result, { "71.20": "aprobada", "81.67": "pendiente" });

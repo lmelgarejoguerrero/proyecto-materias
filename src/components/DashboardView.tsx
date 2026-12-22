@@ -3,15 +3,15 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
-  CalendarDays,
   Check,
   CheckCircle2,
   ChevronRight,
-  CircleDashed,
+  ClipboardPaste,
   Filter,
   LayoutGrid,
   List,
   Search,
+  Sparkles,
   SquareCheck,
   X,
 } from "lucide-react";
@@ -31,6 +31,8 @@ interface DashboardViewProps {
   onOpenCourse: (materiaId: string) => void;
   onSetEstados?: (materiaIds: string[], estado: EstadoMateria) => void;
   onPlan?: () => void;
+  onImportSga?: () => void;
+  onboarding?: boolean;
 }
 
 type Scope = "plan" | "electivas" | "complementarias" | "todas";
@@ -134,14 +136,14 @@ function CourseCard({
       aria-pressed={selectionMode ? selected : undefined}
       onClick={() => (selectionMode ? onToggle?.(materia.id) : onOpen(materia.id))}
       className={`dashboard-course-card group w-full rounded-[10px] border border-slate-200 bg-white text-left transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-900 ${FOCUS} ${
-        compact ? "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" : "flex min-h-32 flex-col justify-between p-3.5"
+        compact ? "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" : "flex flex-col gap-3 p-3.5"
       }`}
     >
       {compact && selectionMode ? <SelectionMark selected={selected} /> : null}
       <div className={`flex min-w-0 items-start gap-3 ${compact ? "flex-1 basis-48" : "w-full justify-between"}`}>
         <div className="min-w-0 flex-1">
           <span className="font-mono text-[11px] font-medium tracking-wide text-slate-500">{materia.id}</span>
-          <p className={`${compact ? "mt-0.5" : "mt-2"} text-sm font-semibold leading-relaxed text-slate-950`}>{materia.nombre}</p>
+          <p className={`${compact ? "mt-0.5" : "mt-1.5"} text-sm font-semibold leading-snug text-slate-950`}>{materia.nombre}</p>
         </div>
         {!compact ? (
           selectionMode ? (
@@ -151,7 +153,7 @@ function CourseCard({
           )
         ) : null}
       </div>
-      <div className={`flex items-center justify-between gap-3 ${compact ? "ml-auto" : "mt-4 w-full"}`}>
+      <div className={`flex items-center justify-between gap-3 ${compact ? "ml-auto" : "w-full"}`}>
         <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold ${STATE_STYLES[estado]}`}>
           {estado === "aprobada" ? <CheckCircle2 aria-hidden="true" className="size-3" /> : null}
           {STATE_LABELS[estado]}
@@ -173,6 +175,8 @@ export function DashboardView({
   onOpenCourse,
   onSetEstados,
   onPlan,
+  onImportSga,
+  onboarding = false,
 }: DashboardViewProps) {
   const [scope, setScope] = useState<Scope>("plan");
   const [search, setSearch] = useState("");
@@ -327,21 +331,104 @@ export function DashboardView({
     });
   };
 
+  const scrollToCatalog = () => {
+    document.getElementById("course-catalog")?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  };
+
   return (
     <div className="space-y-8">
-      <section aria-label="Podés cursar" className="grid overflow-hidden rounded-[14px] border border-slate-200 bg-white lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="p-4 sm:p-5">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">
-            {summary.available.length > 0 ? "Podés cursar" : summary.approvedBase === summary.base.length ? "Materias base completas" : "Sin materias nuevas habilitadas"}
-          </h2>
+      {onboarding ? (
+        <section aria-labelledby="onboarding-title" className="overflow-hidden rounded-[14px] border border-blue-200 bg-white">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_19rem]">
+            <div className="p-5 sm:p-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                <Sparkles aria-hidden="true" className="size-3.5" /> Primer paso
+              </span>
+              <h2 id="onboarding-title" className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold tracking-[-0.02em] text-slate-950 sm:text-2xl">
+                Importá tu Historia académica del SGA
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
+                Cargamos qué materias aprobaste, cuáles tenés regulares y cuáles estás cursando. Las notas no se guardan y podés revisar cada cambio antes de aplicarlo.
+              </p>
+              <ol className="mt-5 grid gap-3 sm:grid-cols-3">
+                {[
+                  "Abrí Historia académica en el SGA.",
+                  "Seleccioná la tabla con Ctrl+A y copiá con Ctrl+C.",
+                  "Volvé acá y tocá “Importar desde SGA”.",
+                ].map((step, index) => (
+                  <li key={step} className="flex gap-2.5 text-xs leading-5 text-slate-600">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-700">{index + 1}</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <aside className="flex flex-col justify-center gap-2 border-t border-slate-200 bg-[var(--color-accent-soft)] p-5 lg:border-l lg:border-t-0">
+              {onImportSga ? (
+                <button
+                  type="button"
+                  onClick={onImportSga}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 ${FOCUS}`}
+                >
+                  <ClipboardPaste aria-hidden="true" className="size-4" /> Importar desde SGA
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={scrollToCatalog}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-blue-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-slate-950 ${FOCUS}`}
+              >
+                Cargar materias a mano
+              </button>
+              <p className="text-center text-[11px] leading-5 text-slate-500">También podés importar más tarde desde “Mis datos”.</p>
+            </aside>
+          </div>
+        </section>
+      ) : (
+        <section aria-labelledby="available-title" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 id="available-title" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">
+                {summary.available.length > 0 ? "Podés cursar" : summary.approvedBase === summary.base.length ? "Materias base completas" : "Sin materias nuevas habilitadas"}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {summary.available.length > 0
+                  ? "Sugeridas según tus correlativas"
+                  : "Abrí una materia pendiente para ver qué te falta."}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {summary.available.length > summary.recommended.length ? (
+                <button
+                  type="button"
+                  onClick={() => showState("cursables")}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 ${FOCUS}`}
+                >
+                  Ver todas <ArrowRight aria-hidden="true" className="size-3.5" />
+                </button>
+              ) : null}
+              {onPlan ? (
+                <button
+                  type="button"
+                  onClick={onPlan}
+                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 ${FOCUS}`}
+                >
+                  Armar cuatrimestre
+                </button>
+              ) : null}
+            </div>
+          </div>
           {summary.recommended.length > 0 ? (
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
               {summary.recommended.map((materia) => {
                 const following = summary.following.get(materia.id) ?? 0;
                 return (
-                  <button key={materia.id} type="button" onClick={() => onOpenCourse(materia.id)} className={`flex flex-col rounded-[10px] bg-slate-50 p-3 text-left transition hover:bg-blue-50 ${FOCUS}`}>
+                  <button key={materia.id} type="button" onClick={() => onOpenCourse(materia.id)} className={`flex flex-col rounded-[10px] border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-blue-300 hover:bg-blue-50 ${FOCUS}`}>
                     <span className="font-mono text-[11px] text-slate-500">{materia.id}</span>
-                    <p className="mt-1.5 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
+                    <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
                     <p className="mt-auto pt-2 text-[11px] text-slate-500">
                       {following > 0 ? `Correlativa de ${following}` : `${materia.creditos} cr`}
                     </p>
@@ -349,35 +436,19 @@ export function DashboardView({
                 );
               })}
             </div>
-          ) : (
-            <p className="mt-3 text-sm text-slate-600">Abrí una materia pendiente para ver qué te falta.</p>
-          )}
-        </div>
-        <aside className="flex flex-col justify-between border-t border-slate-200 bg-[var(--color-accent-soft)] p-4 sm:p-5 lg:border-l lg:border-t-0">
-          <div className="space-y-1">
-            {[
-              { state: "cursando" as const, count: summary.studying.length, label: "En curso", icon: CalendarDays },
-              { state: "regular" as const, count: summary.regular.length, label: "Regulares", icon: CheckCircle2 },
-              { state: "cursables" as const, count: summary.available.length, label: "Podés cursar", icon: CircleDashed },
-            ].map(({ state, count, label, icon: Icon }) => (
-              <button key={state} type="button" onClick={() => showState(state)} className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-1 text-left text-sm transition hover:bg-blue-100 ${FOCUS}`}>
-                <Icon aria-hidden="true" className="size-4 text-blue-700" />
-                <span className="flex-1 text-slate-700">{label}</span>
-                <span className="font-semibold tabular-nums text-slate-950">{count}</span>
-              </button>
-            ))}
-          </div>
-          {onPlan ? (
-            <button type="button" onClick={onPlan} className={`mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-blue-600 px-4 text-sm font-medium text-white transition hover:bg-blue-700 ${FOCUS}`}>
-              Armar cuatrimestre
-            </button>
           ) : null}
-        </aside>
-      </section>
+        </section>
+      )}
 
       <section id="course-catalog" aria-label="Materias" className="scroll-mt-28 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-slate-950">Materias</h2>
+          <div>
+            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Materias</h2>
+            <p role="status" aria-live="polite" className="mt-0.5 text-xs text-slate-500">
+              <span className="font-semibold tabular-nums text-slate-700">{filtered.length}</span> {filtered.length === 1 ? "materia" : "materias"}
+              {hasFilters ? " con estos filtros" : ` en ${SCOPES.find((item) => item.id === scope)?.label.toLocaleLowerCase("es")}`}
+            </p>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -412,7 +483,7 @@ export function DashboardView({
               </button>
             ))}
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <label className="relative flex-1">
               <span className="sr-only">Buscar materia por nombre o código</span>
               <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
@@ -432,7 +503,7 @@ export function DashboardView({
             </label>
           </div>
           {scope === "electivas" || scope === "todas" ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {scope === "electivas" ? (
                 <div role="group" aria-label="Área de las electivas" className="flex gap-1.5">
                   {(["todas", "gestion", "tecnologia"] as const).map((group) => (
@@ -442,20 +513,18 @@ export function DashboardView({
                   ))}
                 </div>
               ) : null}
-              <label className="inline-flex min-h-10 items-center gap-2 text-xs text-slate-600 sm:ml-auto">
+              <label className="inline-flex min-h-9 items-center gap-2 text-xs text-slate-600 sm:ml-auto">
                 <input type="checkbox" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className={`size-4 rounded accent-blue-600 ${FOCUS}`} />
                 Ocultar oferta inactiva
               </label>
             </div>
           ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <p role="status" aria-live="polite" className="text-xs text-slate-500"><span className="font-semibold tabular-nums text-slate-800">{filtered.length}</span> {filtered.length === 1 ? "materia" : "materias"}{hasFilters ? " con estos filtros" : ` en ${SCOPES.find((item) => item.id === scope)?.label.toLocaleLowerCase("es")}`}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            {search.trim() && scope !== "todas" ? <button type="button" onClick={() => setScope("todas")} className={`min-h-8 text-xs font-semibold text-blue-700 ${FOCUS}`}>Buscar en todo el plan <ArrowRight aria-hidden="true" className="ml-1 inline size-3" /></button> : null}
-            {hasFilters ? <button type="button" onClick={clearFilters} className={`inline-flex min-h-8 items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-950 ${FOCUS}`}><X aria-hidden="true" className="size-3.5" /> Limpiar filtros</button> : null}
-          </div>
+          {hasFilters ? (
+            <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-2.5">
+              {search.trim() && scope !== "todas" ? <button type="button" onClick={() => setScope("todas")} className={`min-h-8 text-xs font-semibold text-blue-700 ${FOCUS}`}>Buscar en todo el plan <ArrowRight aria-hidden="true" className="ml-1 inline size-3" /></button> : null}
+              <button type="button" onClick={clearFilters} className={`inline-flex min-h-8 items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-950 ${FOCUS}`}><X aria-hidden="true" className="size-3.5" /> Limpiar filtros</button>
+            </div>
+          ) : null}
         </div>
       </section>
 

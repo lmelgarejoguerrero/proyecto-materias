@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  AlertCircle, ArrowDownToLine, BookOpenCheck, CalendarRange,
+  AlertCircle, BookOpenCheck, CalendarRange,
   Check, CheckCircle2, ChevronDown, ClipboardPaste, Clock3, Download, GraduationCap,
   Layers3, Moon, RotateCcw, Sun, Undo2, Upload, X,
 } from "lucide-react";
@@ -110,6 +110,7 @@ export function MallaApp() {
     <>Te recibirías en <strong className="font-semibold text-slate-700">{graduation.etiqueta}</strong></>
   );
   const courseCount = (status: EstadoMateria) => materias.filter((materia) => progreso[materia.id] === status).length;
+  const isFirstRun = storageSincronizado && Object.keys(progreso).length === 0;
   const availableCount = materias.filter((materia) => estadoVisualPorMateria[materia.id] === "puedo_cursar" && materia.estadoOferta !== "inactiva").length;
   const selectedCourse = materias.find((materia) => materia.id === selectedCourseId) ?? null;
   const hasValidationIssues = validation.idsDuplicados.length > 0 || validation.correlativasInexistentes.length > 0;
@@ -328,11 +329,6 @@ export function MallaApp() {
               </p>
             ) : null}
           </div>
-          <div className="mt-auto px-1 pt-8">
-            <button type="button" onClick={exportData} className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-[var(--color-accent-deep)]">
-              <ArrowDownToLine className="size-3.5" aria-hidden="true" /> Descargar copia
-            </button>
-          </div>
         </aside>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 pb-24 outline-none sm:px-6 sm:py-8 lg:px-8 lg:py-8">
@@ -343,23 +339,14 @@ export function MallaApp() {
                 {VIEWS.find((item) => item.id === view)?.label}
               </h1>
             </div>
-            {view === "avance" ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={openSgaImport}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-950"
-                >
-                  <ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA
-                </button>
-                <button
-                  type="button"
-                  onClick={() => changeView("planificar")}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-[background-color,transform] duration-150 hover:bg-[var(--color-accent-deep)] active:translate-y-px"
-                >
-                  <CalendarRange className="size-4" aria-hidden="true" /> Armar cuatrimestre
-                </button>
-              </div>
+            {view === "avance" && !isFirstRun ? (
+              <button
+                type="button"
+                onClick={openSgaImport}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-950"
+              >
+                <ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA
+              </button>
             ) : null}
           </div>
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
@@ -381,33 +368,33 @@ export function MallaApp() {
           {storageError ? <div role="alert" className="mb-5 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><AlertCircle className="size-5 shrink-0" /><p>{storageError}</p></div> : null}
           {hasValidationIssues ? <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">El plan tiene {validation.idsDuplicados.length} códigos duplicados y {validation.correlativasInexistentes.length} correlativas sin materia asociada.</div> : null}
 
-          {view === "avance" ? (
+          {view === "avance" && !isFirstRun ? (
             <section aria-label="Resumen de tu carrera" className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-slate-200 bg-slate-200 xl:grid-cols-4">
               {[
                 { label: "Créditos aprobados", value: `${creditosAprobados}`, suffix: "cr", detail: `${courseCount("aprobada")} ${courseCount("aprobada") === 1 ? "materia finalizada" : "materias finalizadas"}`, icon: CheckCircle2 },
                 { label: "En curso", value: `${creditosCursando}`, suffix: "cr", detail: `${courseCount("cursando")} ${courseCount("cursando") === 1 ? "materia cursando" : "materias cursando"}`, icon: BookOpenCheck },
-                { label: "Finales pendientes", value: `${courseCount("regular")}`, suffix: "", detail: "materias con cursada aprobada", icon: Clock3 },
+                { label: "Regulares", value: `${courseCount("regular")}`, suffix: "", detail: "cursada aprobada, falta final", icon: Clock3 },
                 { label: "Podés cursar", value: `${availableCount}`, suffix: "", detail: "materias con requisitos cumplidos", icon: Layers3 },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div key={item.label} className="bg-white p-4 sm:p-5">
+                  <div key={item.label} className="bg-white px-4 py-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs text-slate-500">{item.label}</p>
                       <Icon className="size-4 text-[var(--color-accent)]" aria-hidden="true" />
                     </div>
-                    <p className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-[-0.03em] tabular-nums">
+                    <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] tabular-nums">
                       {item.value}
-                      <span className="ml-1 text-sm font-medium text-slate-400">{item.suffix}</span>
+                      {item.suffix ? <span className="ml-1 text-sm font-medium text-slate-400">{item.suffix}</span> : null}
                     </p>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-500">{item.detail}</p>
+                    <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{item.detail}</p>
                   </div>
                 );
               })}
             </section>
           ) : null}
 
-          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onSetEstados={setCourseStatuses} onPlan={() => changeView("planificar")} />
+          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onSetEstados={setCourseStatuses} onPlan={() => changeView("planificar")} onImportSga={openSgaImport} onboarding={isFirstRun} />
             : view === "minors" ? <MinorsView key={`minors-${dataRevision}`} materias={materias} progreso={progreso} onOpenCourse={setSelectedCourseId} />
             : (
               <PlannerProvider key={`planner-${dataRevision}`} materias={materias} progreso={progreso}>

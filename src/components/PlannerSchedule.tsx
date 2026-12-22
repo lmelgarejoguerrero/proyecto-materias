@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, ExternalLink, List, RefreshCw } from "lucide-react";
+import { AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, ChevronDown, ExternalLink, List, RefreshCw } from "lucide-react";
 
 import {
   detectBlockOverlaps,
@@ -30,6 +30,7 @@ const EVENT_STYLES = [
 ];
 const CONFLICT_STYLE = "border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-50";
 const CONFLICT_PAINT = "var(--danger-paper)";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
 
 interface PlannerScheduleProps {
   events: PlannerScheduleEvent[];
@@ -223,9 +224,15 @@ export function PlannerSchedule({
       ) : null}
 
       {blockOverlaps.length > 0 ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3" aria-live="polite">
-          <p className="text-xs font-bold text-amber-900">Coinciden con tus bloqueos</p>
-          <ul className="mt-2 space-y-1.5 text-xs leading-5 text-amber-900">
+        <details className="group rounded-xl border border-amber-200 bg-amber-50">
+          <summary className={`flex min-h-10 list-none cursor-pointer items-center justify-between gap-2 rounded-xl px-3 text-xs font-bold text-amber-900 ${FOCUS}`}>
+            <span className="flex items-center gap-1.5">
+              <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+              {blockOverlaps.length === 1 ? "1 materia coincide con tus bloqueos" : `${blockOverlaps.length} materias coinciden con tus bloqueos`}
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-amber-800 transition group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul className="space-y-1.5 border-t border-amber-200/70 px-3 py-2.5 text-xs leading-5 text-amber-900" aria-live="polite">
             {blockOverlaps.map((overlap) => (
               <li key={`${overlap.eventId}:${overlap.blockId}:${overlap.from}`}>
                 <strong>{DAY_LABELS[overlap.day]} {overlap.from}–{overlap.to}:</strong>{" "}
@@ -233,7 +240,7 @@ export function PlannerSchedule({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
 
       {events.length === 0 && validBlocks.length === 0 ? (
@@ -242,7 +249,7 @@ export function PlannerSchedule({
             <CalendarClock className="mx-auto size-8 text-slate-400" />
             <p className="mt-3 text-sm font-semibold text-slate-800">{subjectsCount === 0 ? "Tu semana empieza con una materia" : "Elegí una comisión para ver tu semana"}</p>
             <p className="mt-2 text-xs leading-5 text-slate-500">{subjectsCount === 0 ? "Agregá las materias que querés cursar en este cuatrimestre y después elegí sus comisiones." : standalone ? "Elegí la comisión de cada materia para armar tu semana." : "En Materias vas a encontrar los días, horarios y cupos publicados para cada comisión."}</p>
-            {onSelectCourses ? <button type="button" onClick={onSelectCourses} className={`mt-4 min-h-10 rounded-xl bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 ${standalone ? "" : "xl:hidden"}`}>{subjectsCount === 0 ? "Agregar materias" : standalone ? "Elegir comisiones" : "Ir a materias"}</button> : null}
+            {onSelectCourses && (!standalone || subjectsCount > 0) ? <button type="button" onClick={onSelectCourses} className={`mt-4 min-h-10 rounded-xl bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 ${standalone ? "" : "xl:hidden"}`}>{subjectsCount === 0 ? "Agregar materias" : standalone ? "Elegir comisiones" : "Ir a materias"}</button> : null}
           </div>
         </div>
       ) : (
@@ -373,13 +380,19 @@ export function PlannerSchedule({
         </>
       )}
 
-      <div className="space-y-1 px-1 text-[11px] leading-5 text-slate-500">
-        <p>Traslados entre sedes: SDF ↔ SDT/SDR requiere 30 min; SDT ↔ SDR, 10 min. Las materias sobre un bloqueo se muestran translúcidas.</p>
-        <p className="flex flex-wrap items-center justify-between gap-2">
-          <span>Oferta del SGA con respaldo de CEITBA. Confirmá horarios y cupos antes de inscribirte.</span>
-          <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">Consultar CEITBA <ExternalLink className="size-3" /></a>
-        </p>
-      </div>
+      <details className="group rounded-xl border border-slate-200 bg-slate-50">
+        <summary className={`flex min-h-10 list-none cursor-pointer items-center justify-between gap-2 rounded-xl px-3 text-[11px] font-semibold text-slate-600 ${FOCUS}`}>
+          <span>Traslados entre sedes y fuente de horarios</span>
+          <ChevronDown className="size-4 shrink-0 text-slate-400 transition group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="space-y-1.5 border-t border-slate-200 px-3 py-2.5 text-[11px] leading-5 text-slate-500">
+          <p>Traslados entre sedes: SDF ↔ SDT/SDR requiere 30 min; SDT ↔ SDR, 10 min. Las materias sobre un bloqueo se muestran translúcidas.</p>
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            <span>Oferta del SGA con respaldo de CEITBA. Confirmá horarios y cupos antes de inscribirte.</span>
+            <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline">Consultar CEITBA <ExternalLink className="size-3" /></a>
+          </p>
+        </div>
+      </details>
     </div>
   );
 }

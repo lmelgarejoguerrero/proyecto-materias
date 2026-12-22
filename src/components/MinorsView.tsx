@@ -261,19 +261,6 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
 
   return (
     <div className="space-y-8">
-      <section className="flex flex-col gap-4 rounded-[14px] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Minors y electivas</h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{OBJETIVO_MINOR} cr del minor + {OBJETIVO_LIBRES} libres ({OBJETIVO_GESTION} Gestión / {OBJETIVO_TECNOLOGIA} Tecnología).</p>
-        </div>
-        {summary ? (
-          <div className="shrink-0 rounded-[10px] bg-[var(--color-accent-soft)] px-4 py-3">
-            <p className="text-2xl font-semibold tabular-nums text-blue-700">{summary.total}<span className="text-base font-normal text-slate-500"> / {OBJETIVO_ELECTIVAS_TOTAL}</span></p>
-            <p className="text-xs text-slate-600">créditos seleccionados</p>
-          </div>
-        ) : null}
-      </section>
-
       {storageError ? (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-start">
           <AlertCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-amber-800" />
@@ -287,8 +274,20 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
 
       <section aria-labelledby="minor-choice">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h3 id="minor-choice" className="text-lg font-semibold text-slate-950">Elegí tu minor</h3>
-          {selectedMinor ? <button type="button" onClick={() => chooseMinor(null)} className={`min-h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950 ${FOCUS}`}>Quitar minor</button> : null}
+          <div>
+            <h3 id="minor-choice" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Elegí tu minor</h3>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+              {OBJETIVO_MINOR} cr del minor + {OBJETIVO_LIBRES} cr libres ({OBJETIVO_GESTION} Gestión / {OBJETIVO_TECNOLOGIA} Tecnología).
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {summary ? (
+              <span className="rounded-full bg-[var(--color-accent-soft)] px-3 py-1.5 text-xs font-semibold tabular-nums text-blue-700">
+                {summary.total} / {OBJETIVO_ELECTIVAS_TOTAL} cr seleccionados
+              </span>
+            ) : null}
+            {selectedMinor ? <button type="button" onClick={() => chooseMinor(null)} className={`min-h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950 ${FOCUS}`}>Quitar minor</button> : null}
+          </div>
         </div>
         <div role="group" aria-label="Líneas de minor" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {MINOR_OPTIONS.map((minor) => {
@@ -310,7 +309,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
 
       {selectedMinor && summary ? (
         <section aria-labelledby="minor-structure">
-          <h3 id="minor-structure" className="mb-3 text-lg font-semibold text-slate-950">Balance</h3>
+          <h3 id="minor-structure" className="mb-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Balance</h3>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             <ProgressItem label={`Minor · ${MINOR_LABELS[selectedMinor]}`} value={summary.minor} approved={summary.minorApproved} target={OBJETIVO_MINOR} color={MINOR_COLORES[selectedMinor]} />
             <ProgressItem label="Electivas libres" value={summary.libres} approved={summary.libresApproved} target={OBJETIVO_LIBRES} color="#64748b" />
@@ -332,7 +331,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       {effectiveIds.size > 0 ? (
         <section aria-labelledby="minor-selection" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h3 id="minor-selection" className="text-lg font-semibold text-slate-950">Selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h3>
+            <h3 id="minor-selection" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h3>
             <span className="text-xs text-slate-500">Con progreso se agregan solas; para sacarlas, cambiá el estado.</span>
           </div>
           <div className="grid gap-2 lg:grid-cols-2">
@@ -351,7 +350,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       {selectedMinor ? (
         <section aria-labelledby="minor-catalog" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <h3 id="minor-catalog" className="text-lg font-semibold text-slate-950">Electivas</h3>
+            <h3 id="minor-catalog" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Electivas</h3>
             <label className="relative lg:w-72"><span className="sr-only">Buscar electiva por nombre o código</span><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">

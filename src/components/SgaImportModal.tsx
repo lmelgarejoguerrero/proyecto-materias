@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ClipboardPaste, FileUp, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ClipboardPaste, FileUp, X } from "lucide-react";
 
 import { Modal } from "@/components/Modal";
 import { parseSgaProgress, previewSgaProgress } from "@/lib/sgaProgressImport";
@@ -9,6 +9,7 @@ import type { EstadoMateria, MateriaPlan, ProgresoMaterias } from "@/types/plan"
 
 type Source = "portapapeles" | "archivo" | "pegado";
 const MAX_SGA_FILE_BYTES = 2_000_000;
+const STATUS_OPTIONS: EstadoMateria[] = ["aprobada", "regular", "cursando", "pendiente"];
 
 const STATUS_LABEL: Record<EstadoMateria, string> = {
   pendiente: "Pendiente",
@@ -38,6 +39,15 @@ const STATUS_STYLE: Record<EstadoMateria, string> = {
   aprobada: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-100",
 };
 
+const STATUS_SELECT_STYLE: Record<EstadoMateria, string> = {
+  pendiente: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
+  cursando: "border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100",
+  regular: "border-amber-200 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100",
+  aprobada: "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100",
+};
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+
 /** Reads the clipboard without prompting for permissions until the browser allows it. */
 export async function leerPortapapelesSga(): Promise<string | null> {
   try {
@@ -65,12 +75,18 @@ interface SgaImportModalProps {
   onApply: (statuses: ProgresoMaterias, changedCount: number) => void;
 }
 
+interface RowDecision {
+  checked: boolean;
+  status: EstadoMateria;
+}
+
 export function SgaImportModal({ open, onClose, materias, progreso, clipboardPromise, onApply }: SgaImportModalProps) {
   const [raw, setRaw] = useState("");
   const [source, setSource] = useState<Source | null>(null);
   const [reading, setReading] = useState(Boolean(clipboardPromise));
   const [readError, setReadError] = useState<string | null>(null);
   const [clipboardMiss, setClipboardMiss] = useState(false);
+  const [decisions, setDecisions] = useState<{ key: string; rows: Record<string, RowDecision> }>({ key: "", rows: {} });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -157,8 +173,55 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
     () => (result ? previewSgaProgress(result, progreso) : null),
     [result, progreso],
   );
+
+  const resultKey = result?.entries.map((entry) => `${entry.courseId}:${entry.status}`).join("|") ?? "";
+  const activeDecisions = decisions.key === resultKey ? decisions.rows : {};
+
+  const rows = (preview?.changes ?? []).map((entry) => {
+    const decision = activeDecisions[entry.courseId];
+    return {
+      ...entry,
+      checked: decision?.checked ?? true,
+      nextStatus: decision?.status ?? entry.status,
+    };
+  });
+  const selectedRows = rows.filter((row) => row.checked && row.nextStatus !== row.previous);
+  const selectedCount = selectedRows.length;
+  const allChecked = rows.length > 0 && rows.every((row) => row.checked);
+
+  const updateDecisions = (updater: (current: Record<string, RowDecision>) => Record<string, RowDecision>) => {
+    setDecisions((current) => ({
+      key: resultKey,
+      rows: updater(current.key === resultKey ? current.rows : {}),
+    }));
+  };
+  const setRowChecked = (courseId: string, checked: boolean, fallbackStatus: EstadoMateria) => {
+    updateDecisions((current) => ({
+      ...current,
+      [courseId]: { checked, status: current[courseId]?.status ?? fallbackStatus },
+    }));
+  };
+  const setRowStatus = (courseId: string, status: EstadoMateria, fallbackChecked: boolean) => {
+    updateDecisions((current) => ({
+      ...current,
+      [courseId]: { checked: current[courseId]?.checked ?? fallbackChecked, status },
+    }));
+  };
+  const toggleAll = () => {
+    const nextChecked = !allChecked;
+    updateDecisions((current) => ({
+      ...current,
+      ...Object.fromEntries(rows.map((row) => [row.courseId, { checked: nextChecked, status: current[row.courseId]?.status ?? row.status }])),
+    }));
+  };
+  const applySelected = () => {
+    if (selectedRows.length === 0) return;
+    const statuses: ProgresoMaterias = {};
+    for (const row of selectedRows) statuses[row.courseId] = row.nextStatus;
+    onApply(statuses, selectedRows.length);
+  };
+
   const hasDetected = Boolean(result && result.entries.length > 0);
-  const changedCount = preview?.changes.length ?? 0;
   const fromClipboardOrFile = source === "portapapeles" || source === "archivo";
   const sourceLabel = source === "portapapeles" ? "Leído del portapapeles" : source === "archivo" ? "Archivo HTML leído" : "Texto pegado";
 
@@ -174,7 +237,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
           <div>
             <h2 id="sga-import-title" className="text-xl font-semibold text-slate-950">Importar desde SGA</h2>
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Convertimos tu Historia académica en estados: aprobadas, regulares y pendientes. Las notas no se guardan.
+              Convertimos tu Historia académica o Analítico de notas en estados: aprobadas, regulares y pendientes. Las notas no se guardan.
             </p>
           </div>
           <button
@@ -210,7 +273,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-medium text-slate-800">Copiá tu Historia académica del SGA</p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                En SGA abrí <strong className="font-semibold text-slate-700">Historia académica</strong>, seleccioná todo con Ctrl+A y copiá con Ctrl+C. Después tocá “Leer portapapeles” o pegala abajo.
+                En SGA abrí <strong className="font-semibold text-slate-700">Historia académica</strong> (también sirve el <strong className="font-semibold text-slate-700">Analítico de notas</strong>), seleccioná todo con Ctrl+A y copiá con Ctrl+C. Después tocá “Leer portapapeles” o pegala abajo.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -261,7 +324,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
           {result && preview && hasDetected ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2" aria-label="Estados detectados en el SGA">
-                {(["aprobada", "regular", "cursando", "pendiente"] as const)
+                {STATUS_OPTIONS
                   .filter((status) => result.counts[status] > 0)
                   .map((status) => (
                     <span key={status} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLE[status]}`}>
@@ -270,28 +333,72 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
                   ))}
               </div>
 
-              {preview.changes.length > 0 ? (
+              {rows.length > 0 ? (
                 <>
-                  <p className="text-sm text-slate-700">
-                    <strong className="font-semibold text-slate-950">{preview.changes.length}</strong>{" "}
-                    {preview.changes.length === 1 ? "materia cambia de estado" : "materias cambian de estado"}.
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm text-slate-700" aria-live="polite">
+                      {selectedCount === rows.length ? (
+                        <><strong className="font-semibold text-slate-950">{rows.length}</strong> {rows.length === 1 ? "materia cambia de estado" : "materias cambian de estado"}.</>
+                      ) : (
+                        <><strong className="font-semibold text-slate-950">{selectedCount}</strong> de {rows.length} {rows.length === 1 ? "cambio seleccionado" : "cambios seleccionados"}.</>
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleAll}
+                      className={`min-h-8 text-xs font-semibold text-blue-700 hover:underline ${FOCUS}`}
+                    >
+                      {allChecked ? "Quitar todos" : "Seleccionar todos"}
+                    </button>
+                  </div>
+                  <p className="text-[11px] leading-5 text-slate-500">
+                    Destildá lo que no quieras aplicar o corregí el estado destino de cada materia.
                   </p>
                   <ul className="space-y-1.5">
-                    {preview.changes.map((entry) => (
-                      <li key={entry.courseId} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
-                        <div className="min-w-0">
-                          <span className="font-mono text-[10px] font-semibold text-slate-500">{entry.courseId}</span>
-                          <p className="truncate text-xs font-semibold text-slate-900">{entry.courseName}</p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold">
-                          <span className="sr-only">Antes:</span>
-                          <span className={`rounded-md px-2 py-1 ${STATUS_STYLE[entry.previous]}`}>{STATUS_LABEL[entry.previous]}</span>
-                          <ArrowRight className="size-3.5 text-slate-400" aria-hidden="true" />
-                          <span className="sr-only">Ahora:</span>
-                          <span className={`rounded-md px-2 py-1 ${STATUS_STYLE[entry.status]}`}>{STATUS_LABEL[entry.status]}</span>
-                        </div>
-                      </li>
-                    ))}
+                    {rows.map((entry) => {
+                      const unchangedOverride = entry.checked && entry.nextStatus === entry.previous;
+                      return (
+                        <li
+                          key={entry.courseId}
+                          className={`rounded-xl border px-3 py-2.5 transition ${
+                            entry.checked ? "border-slate-200 bg-white" : "border-slate-200 bg-slate-50 opacity-70"
+                          }`}
+                        >
+                          <div className="flex items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={entry.checked}
+                              onChange={(event) => setRowChecked(entry.courseId, event.target.checked, entry.status)}
+                              aria-label={`Incluir cambio de ${entry.courseName}`}
+                              className={`mt-1 size-4 shrink-0 accent-blue-600 ${FOCUS}`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-mono text-[10px] font-semibold text-slate-500">{entry.courseId}</span>
+                              <p className="text-xs font-semibold leading-snug text-slate-900">{entry.courseName}</p>
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+                                <span className="sr-only">Estado actual:</span>
+                                <span className={`rounded-md px-2 py-1 ${STATUS_STYLE[entry.previous]}`}>{STATUS_LABEL[entry.previous]}</span>
+                                <ArrowRight className="size-3.5 text-slate-400" aria-hidden="true" />
+                                <span className="sr-only">Estado a aplicar:</span>
+                                <select
+                                  value={entry.nextStatus}
+                                  disabled={!entry.checked}
+                                  onChange={(event) => setRowStatus(entry.courseId, event.target.value as EstadoMateria, true)}
+                                  aria-label={`Estado destino para ${entry.courseName}`}
+                                  className={`h-8 rounded-lg border px-2 text-[11px] font-semibold outline-none transition focus:border-blue-500 disabled:cursor-not-allowed ${STATUS_SELECT_STYLE[entry.nextStatus]}`}
+                                >
+                                  {STATUS_OPTIONS.map((status) => (
+                                    <option key={status} value={status}>{STATUS_LABEL[status]}</option>
+                                  ))}
+                                </select>
+                                {unchangedOverride ? <span className="font-normal text-slate-500">Sin cambio</span> : null}
+                                {!entry.checked ? <span className="font-normal text-slate-500">No se aplica</span> : null}
+                              </div>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </>
               ) : (
@@ -300,11 +407,29 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
                 </p>
               )}
 
-              {preview.unchanged.length > 0 && preview.changes.length > 0 ? (
-                <p className="text-[11px] text-slate-500">
-                  {preview.unchanged.length === 1 ? "1 ya coincide y queda igual." : `${preview.unchanged.length} ya coinciden y quedan igual.`}
-                </p>
+              {preview.unchanged.length > 0 ? (
+                <details className="group rounded-xl border border-slate-200 bg-slate-50">
+                  <summary className={`flex min-h-10 list-none cursor-pointer items-center justify-between gap-2 rounded-xl px-3 text-xs font-semibold text-slate-700 ${FOCUS}`}>
+                    <span>
+                      Ya coinciden con el SGA ({preview.unchanged.length})
+                    </span>
+                    <ChevronDown className="size-4 shrink-0 text-slate-400 transition group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <ul className="space-y-0.5 border-t border-slate-200 p-2">
+                    {preview.unchanged.map((entry) => (
+                      <li key={entry.courseId} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5">
+                        <span className="min-w-0 truncate text-xs text-slate-700">
+                          <span className="font-mono text-[10px] font-semibold text-slate-500">{entry.courseId}</span> · {entry.courseName}
+                        </span>
+                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold ${STATUS_STYLE[entry.status]}`}>
+                          {STATUS_LABEL[entry.status]}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               ) : null}
+
               {result.unknownCourseIds.length > 0 ? (
                 <p className="text-[11px] leading-5 text-slate-500">
                   Ignoramos {result.unknownCourseIds.length} {result.unknownCourseIds.length === 1 ? "materia" : "materias"} que no está{result.unknownCourseIds.length === 1 ? "" : "n"} en el plan:{" "}
@@ -320,11 +445,11 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600">Cancelar</button>
           <button
             type="button"
-            disabled={!result || changedCount === 0}
-            onClick={() => { if (result) onApply(result.statuses, changedCount); }}
+            disabled={selectedCount === 0}
+            onClick={applySelected}
             className="min-h-11 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {changedCount > 0 ? `Aplicar ${changedCount} ${changedCount === 1 ? "cambio" : "cambios"}` : "Aplicar cambios"}
+            {selectedCount > 0 ? `Aplicar ${selectedCount} ${selectedCount === 1 ? "cambio" : "cambios"}` : "Aplicar cambios"}
           </button>
         </div>
       </div>
