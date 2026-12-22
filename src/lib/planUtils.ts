@@ -158,6 +158,53 @@ export function calcularCreditosTitulo(
   );
 }
 
+export interface ProyeccionGraduacion {
+  mes: "julio" | "diciembre";
+  anio: number;
+  etiqueta: string;
+}
+
+const CREDITOS_POR_CUATRIMESTRE = 24;
+
+/**
+ * Estima cuándo terminarías el título al ritmo de 24 créditos por cuatrimestre.
+ * Cuenta como aprobados los créditos ya aprobados más los que estás cursando o tenés regulares.
+ */
+export function calcularProyeccionGraduacion(
+  creditosProyectados: number,
+  creditosTitulo: number,
+  today: Date = new Date(),
+): ProyeccionGraduacion {
+  const anioActual = today.getFullYear();
+  const mesActual = today.getMonth() + 1;
+  const restantes = Math.max(0, creditosTitulo - creditosProyectados);
+  const armar = (mes: "julio" | "diciembre", anio: number): ProyeccionGraduacion => ({
+    mes,
+    anio,
+    etiqueta: `${mes} de ${anio}`,
+  });
+
+  if (restantes === 0) {
+    return mesActual >= 8 ? armar("diciembre", anioActual) : armar("julio", anioActual);
+  }
+
+  // 0: todavía no empezó el 1.er cuatrimestre, 1: cursando el 1.º, 2: cursando el 2.º.
+  let etapa: 0 | 1 | 2 = mesActual <= 2 ? 0 : mesActual <= 7 ? 1 : 2;
+  let anio = anioActual;
+  const cuatrimestres = Math.ceil(restantes / CREDITOS_POR_CUATRIMESTRE);
+
+  for (let index = 0; index < cuatrimestres; index += 1) {
+    if (etapa === 0) etapa = 1;
+    else if (etapa === 1) etapa = 2;
+    else {
+      anio += 1;
+      etapa = 1;
+    }
+  }
+
+  return armar(etapa === 2 ? "diciembre" : "julio", anio);
+}
+
 export function getInterseccionMaterias(
   materias: MateriaPlan[],
   selectedMinors: MinorTag[],

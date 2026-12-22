@@ -6,6 +6,7 @@ import { loadTypeScript } from "./load-typescript.mjs";
 const {
   calcularCreditosTitulo,
   calcularDisponibilidad,
+  calcularProyeccionGraduacion,
   cumpleRequisitos,
   getEstadoPersistido,
   normalizarProgreso,
@@ -79,6 +80,27 @@ test("the shipped L20 plan has resolvable prerequisites and title credit buckets
   assert.deepEqual(validarPlan(plan.materias), { idsDuplicados: [], correlativasInexistentes: [] });
   const allApproved = Object.fromEntries(plan.materias.map((course) => [course.id, "aprobada"]));
   assert.equal(calcularCreditosTitulo(plan.materias, allApproved), plan.creditosTitulo);
+});
+
+test("proyecta la graduación a 24 créditos por cuatrimestre", () => {
+  const en = (year, month) => new Date(year, month - 1, 15);
+
+  // Cursando el 1.er cuatrimestre desde cero: 8 cuatrimestres cierran en julio de 2030.
+  assert.deepEqual(calcularProyeccionGraduacion(0, 192, en(2026, 3)), {
+    mes: "julio", anio: 2030, etiqueta: "julio de 2030",
+  });
+  // Empezando en enero (antes de cursar): 8 cuatrimestres cierran en diciembre de 2029.
+  assert.equal(calcularProyeccionGraduacion(0, 192, en(2026, 1)).etiqueta, "diciembre de 2029");
+  // 24 créditos restantes en marzo: se termina en el 2.º cuatrimestre del mismo año.
+  assert.equal(calcularProyeccionGraduacion(168, 192, en(2026, 3)).etiqueta, "diciembre de 2026");
+  // 25 créditos restantes: hace falta un cuatrimestre más.
+  assert.equal(calcularProyeccionGraduacion(167, 192, en(2026, 3)).etiqueta, "julio de 2027");
+  // En enero/febrero el próximo cierre es julio; en septiembre, el siguiente julio.
+  assert.equal(calcularProyeccionGraduacion(168, 192, en(2026, 1)).etiqueta, "julio de 2026");
+  assert.equal(calcularProyeccionGraduacion(168, 192, en(2026, 9)).etiqueta, "julio de 2027");
+  // Sin créditos pendientes: el próximo cierre de cuatrimestre.
+  assert.equal(calcularProyeccionGraduacion(192, 192, en(2026, 4)).etiqueta, "julio de 2026");
+  assert.equal(calcularProyeccionGraduacion(192, 192, en(2026, 10)).etiqueta, "diciembre de 2026");
 });
 
 test("loading and receiving external changes never writes or erases saved progress", () => {

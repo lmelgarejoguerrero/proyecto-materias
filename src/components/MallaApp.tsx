@@ -15,7 +15,7 @@ import { PlannerProvider } from "@/components/PlannerProvider";
 import { enriquecerMateriasConMinors } from "@/data/minorsMetadata";
 import planRaw from "@/data/planDeEstudio.json";
 import { useProgreso } from "@/hooks/useProgreso";
-import { calcularCreditosTitulo, validarPlan } from "@/lib/planUtils";
+import { calcularCreditosTitulo, calcularProyeccionGraduacion, validarPlan } from "@/lib/planUtils";
 import { aplicarBackup, crearBackup, MAX_BACKUP_BYTES, parsearBackup, type BackupValidado } from "@/lib/progressBackup";
 import type { EstadoMateria, PlanDeEstudio, ProgresoMaterias } from "@/types/plan";
 
@@ -97,6 +97,16 @@ export function MallaApp() {
   )), [materias, progreso]);
   const progressPercent = Math.min(100, (degreeCredits / plan.creditosTitulo) * 100);
   const projectedPercent = Math.min(100, (projectedCredits / plan.creditosTitulo) * 100);
+  const degreeComplete = degreeCredits >= plan.creditosTitulo;
+  const graduation = useMemo(
+    () => calcularProyeccionGraduacion(Math.max(degreeCredits, projectedCredits), plan.creditosTitulo),
+    [degreeCredits, projectedCredits],
+  );
+  const graduationMessage = degreeComplete ? (
+    <>Créditos del título completos</>
+  ) : (
+    <>Te recibirías en <strong className="font-semibold text-slate-700">{graduation.etiqueta}</strong></>
+  );
   const courseCount = (status: EstadoMateria) => materias.filter((materia) => progreso[materia.id] === status).length;
   const availableCount = materias.filter((materia) => estadoVisualPorMateria[materia.id] === "puedo_cursar" && materia.estadoOferta !== "inactiva").length;
   const selectedCourse = materias.find((materia) => materia.id === selectedCourseId) ?? null;
@@ -277,6 +287,7 @@ export function MallaApp() {
             <p className="mt-3 px-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-[-0.03em] tabular-nums">
               {progressPercent.toFixed(0)}<span className="ml-0.5 text-lg font-medium text-slate-500">%</span>
             </p>
+            <p className="mt-1 px-1 text-[11px] leading-5 text-slate-500">{graduationMessage}</p>
             <div
               role="progressbar"
               aria-label="Créditos completados para el título"
@@ -336,6 +347,7 @@ export function MallaApp() {
               <div className="absolute inset-y-0 left-0 rounded-full bg-blue-200" style={{ width: `${projectedPercent}%` }} />
               <div className="absolute inset-y-0 left-0 rounded-full bg-blue-600" style={{ width: `${progressPercent}%` }} />
             </div>
+            <p className="mt-2 text-[11px] leading-5 text-slate-500">{graduationMessage}</p>
             {projectedCredits > degreeCredits ? (
               <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] leading-5 text-slate-500">
                 Llegarías al {projectedPercent.toFixed(0)}% ({projectedCredits} cr) si aprobás lo que tenés en curso y regular.
