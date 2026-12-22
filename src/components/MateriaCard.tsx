@@ -31,7 +31,7 @@ const estilosEstado: Record<EstadoVisualMateria, string> = {
   regular:
     "border-amber-500 bg-amber-950/35 text-amber-100 shadow-[0_0_18px_rgba(245,158,11,0.25)] hover:border-amber-400",
   aprobada:
-    "border-emerald-500 bg-emerald-950/35 text-emerald-100 shadow-[0_0_18px_rgba(16,185,129,0.2)] hover:border-emerald-400",
+    "border-emerald-500 bg-emerald-900/60 text-emerald-50 shadow-[0_0_20px_rgba(16,185,129,0.28)] hover:border-emerald-300",
   puedo_cursar:
     "border-slate-200 bg-slate-900/85 text-slate-100 shadow-[0_0_16px_rgba(226,232,240,0.15)] hover:border-white",
   habilitable_preview:

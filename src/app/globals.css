@@ -22,6 +22,8 @@
   --accent-ink: var(--color-accent-ink);
   --warn-paper: oklch(96% 0.03 95);
   --warn-ink: oklch(38% 0.06 75);
+  --success-paper: oklch(94% 0.045 155);
+  --success-ink: oklch(36% 0.09 155);
   --danger-paper: oklch(96% 0.02 20);
   --danger-ink: oklch(45% 0.14 20);
 }
@@ -50,6 +52,8 @@
   --panel-border: var(--color-rule);
   --warn-paper: oklch(24% 0.03 90);
   --warn-ink: oklch(86% 0.08 95);
+  --success-paper: oklch(25% 0.045 155);
+  --success-ink: oklch(89% 0.1 155);
   --danger-paper: oklch(24% 0.04 20);
   --danger-ink: oklch(84% 0.08 20);
 }
@@ -171,14 +175,12 @@ summary::-webkit-details-marker {
 .bg-blue-100,
 .bg-indigo-50,
 .bg-indigo-50\/60,
-.bg-indigo-100,
-.bg-emerald-50 {
+.bg-indigo-100 {
   background-color: var(--color-accent-soft);
 }
 .border-blue-100,
 .border-blue-200,
-.border-indigo-100,
-.border-emerald-200 {
+.border-indigo-100 {
   border-color: color-mix(in oklab, var(--color-accent) 28%, var(--color-rule));
 }
 .text-blue-800,
@@ -186,9 +188,7 @@ summary::-webkit-details-marker {
 .text-blue-600,
 .text-indigo-800,
 .text-indigo-700,
-.text-indigo-600,
-.text-emerald-800,
-.text-emerald-700 {
+.text-indigo-600 {
   color: var(--color-accent-deep);
 }
 .dark .text-blue-800,
@@ -196,11 +196,33 @@ summary::-webkit-details-marker {
 .dark .text-blue-600,
 .dark .text-indigo-800,
 .dark .text-indigo-700,
-.dark .text-indigo-600,
-.dark .text-emerald-800,
-.dark .text-emerald-700 {
+.dark .text-indigo-600 {
   color: var(--color-accent);
 }
+
+/* Emerald means "aprobada / éxito", not brand accent: keep it green in both themes. */
+.bg-emerald-50,
+.bg-emerald-100 { background-color: var(--success-paper); }
+.border-emerald-200,
+.border-emerald-300 { border-color: color-mix(in oklab, var(--success-ink) 34%, var(--color-rule)); }
+.text-emerald-900,
+.text-emerald-800,
+.text-emerald-700 { color: var(--success-ink); }
+.dark .text-emerald-900,
+.dark .text-emerald-800,
+.dark .text-emerald-700 { color: var(--success-ink); }
+
+/* Keep dark-mode status chips on the same semantic surfaces as the rest of the theme. */
+.dark .dark\:bg-blue-950,
+.dark .dark\:bg-indigo-950 { background-color: var(--color-accent-soft); }
+.dark .dark\:bg-amber-950 { background-color: var(--warn-paper); }
+.dark .dark\:bg-emerald-950 { background-color: var(--success-paper); }
+.dark .dark\:text-blue-100,
+.dark .dark\:text-blue-200 { color: var(--color-accent); }
+.dark .dark\:text-amber-100,
+.dark .dark\:text-amber-200 { color: var(--warn-ink); }
+.dark .dark\:text-emerald-100,
+.dark .dark\:text-emerald-200 { color: var(--success-ink); }
 
 .bg-blue-600,
 .bg-blue-700,

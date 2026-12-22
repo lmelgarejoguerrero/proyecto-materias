@@ -39,12 +39,12 @@ type ElectiveGroup = "todas" | "gestion" | "tecnologia";
 type ViewMode = "tarjetas" | "lista";
 
 const STATE_STYLES: Record<EstadoVisualMateria, string> = {
-  pendiente: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-  cursando: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200",
-  regular: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  aprobada: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  puedo_cursar: "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200",
-  habilitable_preview: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
+  pendiente: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+  cursando: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-100",
+  regular: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-100",
+  aprobada: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-100",
+  puedo_cursar: "border border-dashed border-blue-300 bg-transparent text-blue-700 dark:border-blue-700 dark:bg-transparent dark:text-blue-200",
+  habilitable_preview: "border border-dashed border-slate-300 bg-transparent text-slate-600 dark:border-slate-600 dark:bg-transparent dark:text-slate-300",
 };
 
 const STATE_LABELS: Record<EstadoVisualMateria, string> = {

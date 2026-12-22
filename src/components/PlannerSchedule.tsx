@@ -25,7 +25,7 @@ const MIN_VISIBLE_HOURS = 5;
 const EVENT_STYLES = [
   { className: "border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100", paint: "var(--color-accent-soft)" },
   { className: "border-indigo-300 bg-indigo-50 text-indigo-950 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100", paint: "var(--color-accent-soft)" },
-  { className: "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100", paint: "var(--color-accent-soft)" },
+  { className: "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100", paint: "var(--success-paper)" },
   { className: "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100", paint: "var(--warn-paper)" },
 ];
 const CONFLICT_STYLE = "border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-50";
