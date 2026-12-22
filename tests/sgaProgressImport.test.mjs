@@ -238,6 +238,21 @@ test("una materia en curso sin notas queda cursando", () => {
   assert.deepEqual(html.statuses, { "71.20": "cursando" });
 });
 
+test("el HTML con etiquetas 'Cursada aprobada' no aprueba materias sin final", () => {
+  const html = `
+  <table><tbody>
+    <tr><td><img alt="Cursada aprobada"></td><td>61.87 - Derecho Público y Privado I (3 Créditos)</td><td>6 Primer Cuat. 2026</td><td>2,00 (11-12-2026) Acta: 88251</td></tr>
+    <tr><td><img alt="Cursada y final aprobados"> 81.29 - Gestión organizacional basada en procesos de negocio (6 Créditos)</td><td>7,5 Segundo Cuat. 2025</td><td>8,25 (17-12-2025) Acta: 86132</td></tr>
+    <tr><td><img alt="Cursada aprobada"> 81.47 - Impuestos para la toma de decisiones I (3 Créditos)</td><td>6 Segundo Cuat. 2026</td><td></td></tr>
+  </tbody></table>`;
+  const result = parseSgaProgress(html, materias);
+  assert.deepEqual(result.statuses, {
+    "61.87": "regular",
+    "81.29": "aprobada",
+    "81.47": "regular",
+  });
+});
+
 test("un fragmento HTML con spans e íconos también se lee", () => {
   const fragment = parseSgaProgress(
     `<span aria-label="Aprobada"></span><span>71.20 - Informática General (3 Créditos)</span>`,
@@ -249,6 +264,54 @@ test("un fragmento HTML con spans e íconos también se lee", () => {
 test("una tilde en su propia línea marca a la materia siguiente", () => {
   const result = parseSgaProgress("☑️\n81.32 - Análisis funcional de aplicaciones informáticas (3 Créditos)", materias);
   assert.deepEqual(result.statuses, { "81.32": "aprobada" });
+});
+
+test("las etiquetas 'Cursada y final aprobados' y 'Cursada aprobada' no se mezclan entre materias", () => {
+  const text = `
+Año 2 - Cuatrimestre 2
+Materia	CURSADA	FINALES	Acciones
+Nota (Fecha)	Nota (Fecha)
+61.82 - Macroeconomía (3 Créditos)			
+Cursada aprobada	
+7 Primer Cuat. 2026
+2,00 (20-07-2026) Acta: 87685
+5,50 (21-12-2026) (No consolidada)
+61.87 - Derecho Público y Privado I (3 Créditos)			
+Cursada aprobada	
+6 Primer Cuat. 2026
+2,00 (17-07-2026) Acta: 87728
+2,00 (11-12-2026) Acta: 88251
+Cursada y final aprobados 81.29 - Gestión organizacional basada en procesos de negocio (6 Créditos)			
+7,5 Segundo Cuat. 2025
+8,25 (17-12-2025) Acta: 86132
+81.47 - Impuestos para la toma de decisiones I (3 Créditos)			
+Cursada aprobada	
+6 Segundo Cuat. 2026
+81.72 - Introducción a la realidad virtual (1 Créditos)			
+Cursada y final aprobados 81.73 - Introducción a la IOT (1 Créditos)			
+Aprobado Primer Cuat. 2026
+9,00 (27-04-2026) Acta: 86862
+81.89 - Taller de Sistemas Integrados de Gestión Empresaria II (3 Créditos)			
+Cursada y final aprobados 81.91 - Inteligencia Artificial Aplicada a los Negocios (3 Créditos)			
+10 Segundo Cuat. 2026
+9,50 (18-12-2026) Acta: 88490
+94.63 - Epistemología y Heurística (3 Créditos)			
+Cursada aprobada	
+7 Primer Cuat. 2026
+Ausente (13-07-2026) Acta: 87775
+`;
+  const result = parseSgaProgress(text, materias);
+  assert.deepEqual(result.statuses, {
+    "61.82": "aprobada",
+    "61.87": "regular",
+    "81.29": "aprobada",
+    "81.47": "regular",
+    "81.73": "aprobada",
+    "81.91": "aprobada",
+    "94.63": "regular",
+  });
+  assert.equal(result.statuses["81.72"], undefined);
+  assert.equal(result.statuses["81.89"], undefined);
 });
 
 test("varias filas de la misma materia se quedan con el mejor estado", () => {

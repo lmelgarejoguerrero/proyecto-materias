@@ -22,7 +22,7 @@ export interface SgaImportResult {
  */
 
 const CHECK_MARKS = "✓✔✅☑";
-const COURSE_LINE = /^([^\d]{0,32}?)(\d{2}\.\d{2})(?!\d)(.*)$/u;
+const COURSE_LINE = /^(.{0,64}?)(\d{2}\.\d{2})(?!\d)(.*)$/u;
 const MARK_ONLY_LINE = /^[✓✔✅☑\ufe0f\s|]+$/u;
 const CURSADA_GRADE =
   /(\d{1,2}(?:[.,]\d+)?|Aprobado|Aprobada|Ausente)\s+(Primer|Segundo|1\s*[°º]|2\s*[°º]|1(?:er|ro)\.?|2(?:do)\.?)\s*Cuat(?:rimestre)?\.?\s*(?:de\s+)?(20\d{2})/gi;
@@ -30,8 +30,12 @@ const FINAL_GRADE = /(\d{1,2}(?:[.,]\d+)?)\s*\(\s*\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\
 const FINAL_ABSENT = /\bAusente\b\s*(?:\([^)]*\))?/i;
 const FINAL_APPROVED_WORD = /\b(?:Aprobado|Aprobada)\b/i;
 const CURSANDO_WORD = /\bCursando\b/i;
-const APPROVED_LABEL = /^(?:materia\s+)?aprobad[ao](?:\s+por\s+equivalencias?)?$/;
-const NEUTRAL_LABEL = /^(?:materia\s+)?(?:no\s+aprobad[ao]|desaprobad[ao]|regular|pendiente|cursando|en\s+curso|libre|ausente)$/;
+const APPROVED_LABEL = /^(?:cursada\s+y\s+final\s+aprobad[ao]s?|(?:materia\s+)?aprobad[ao]s?(?:\s+por\s+equivalencias?)?)$/;
+const NEUTRAL_LABEL =
+  /^(?:materia\s+)?(?:cursada\s+(?:aprobad[ao]s?|desaprobad[ao]s?|regular|pendiente|en\s+curso|cursando|libre)|final\s+(?:aprobad[ao]s?|desaprobad[ao]s?|pendiente)|no\s+aprobad[ao]s?|desaprobad[ao]s?|regular|pendiente|cursando|en\s+curso|libre|ausente)$/;
+// El SGA muestra "Cursada aprobada" cuando solo se aprobó la cursada: no es un final aprobado.
+const STATUS_PHRASE =
+  /\b(?:cursada\s+(?:y\s+final\s+)?(?:aprobad[ao]s?|desaprobad[ao]s?|regular|pendiente|en\s+curso|cursando|libre)|final\s+(?:aprobad[ao]s?|desaprobad[ao]s?|pendiente)|no\s+aprobad[ao]s?|desaprobad[ao]s?)\b/gi;
 const PRIORITY: Record<EstadoMateria, number> = {
   pendiente: 0,
   cursando: 1,
@@ -86,9 +90,15 @@ export function htmlToText(value: string): string {
     /<(?:img|svg|i|span)\b[^>]*\b(?:alt|aria-label|title)=["']([^"']+)["'][^>]*>(?:<\/span>)?/gi,
     (match, label: string) => {
       const normalized = normalizeName(label);
-      if (normalized.includes("aprobad") && !normalized.includes("no aprobad")) return " ✓ ";
+      // Solo un ícono de aprobada se convierte en tilde. "Cursada aprobada" o
+      // "Cursada y final aprobados" son etiquetas de estado y deben leerse como texto.
+      const approvedIcon =
+        /^(?:materia\s+)?aprobad[ao]s?$/.test(normalized) ||
+        /^(?:materia\s+)?aprobad[ao]s?\s+por\s+equivalencias?$/.test(normalized) ||
+        normalized === "cursada y final aprobados";
+      if (approvedIcon) return " ✓ ";
       if (normalized === "cursando" || normalized === "en curso") return " Cursando ";
-      return match;
+      return ` ${label} `;
     },
   );
   if (!/<\/?[a-z][a-z0-9]*\b[^>]*>/i.test(withIcons)) {
@@ -153,9 +163,11 @@ function hasApprovedFinalWord(text: string): boolean {
 function blockStatus(text: string, label: string, markedApproved: boolean): EstadoMateria | null {
   // El tilde verde de la fila es la señal más directa de "aprobada" del SGA.
   if (markedApproved) return "aprobada";
+  // Las etiquetas de estado ("Cursada aprobada") no son notas ni finales aprobados.
+  const body = text.replace(STATUS_PHRASE, " ");
   let cursadaSeen = false;
   let cursadaApproved = false;
-  const rest = text.replace(CURSADA_GRADE, (_match: string, grade: string) => {
+  const rest = body.replace(CURSADA_GRADE, (_match: string, grade: string) => {
     cursadaSeen = true;
     if (/^\d/.test(grade)) {
       if (parseGrade(grade) >= 4) cursadaApproved = true;
@@ -174,8 +186,8 @@ function blockStatus(text: string, label: string, markedApproved: boolean): Esta
   if (cursadaApproved) return "regular";
   if (CURSANDO_WORD.test(rest)) return "cursando";
   if (cursadaSeen || finalSeen) return "pendiente";
-  if (label === "regular") return "regular";
-  if (label === "cursando" || label === "en curso") return "cursando";
+  if (/^(?:cursada\s+aprobad[ao]s?|regular)$/.test(label)) return "regular";
+  if (label === "cursando" || label === "en curso" || label === "cursada en curso" || label === "cursada cursando") return "cursando";
   if (label && NEUTRAL_LABEL.test(label)) return "pendiente";
   return null;
 }
