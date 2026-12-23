@@ -124,12 +124,21 @@ export interface PlannerEligibility {
   missingCredits: number;
 }
 
-function eligibility(course: MateriaPlan, progress: ProgresoMaterias, approvedCredits: number) {
+export function checkPlannerEligibility(
+  course: MateriaPlan,
+  progress: ProgresoMaterias,
+  approvedCredits: number,
+): PlannerEligibility {
   const missingPrerequisites = course.correlativas.filter((id) =>
     progress[id] !== "aprobada" && !(course.tipoCorrelativa === "cursada" && progress[id] === "regular"),
   );
   const missingCredits = Math.max(0, course.creditosRequeridos - approvedCredits);
-  return { ready: missingPrerequisites.length === 0 && missingCredits === 0, missingPrerequisites, missingCredits };
+  return {
+    ready: missingPrerequisites.length === 0 && missingCredits === 0,
+    projected: false,
+    missingPrerequisites,
+    missingCredits,
+  };
 }
 
 export function projectPlannerEligibility(
@@ -152,17 +161,17 @@ export function projectPlannerEligibility(
     // satisfy each other's prerequisites or minimum approved-credit requirements.
     const completable = (plan[slotId] ?? []).filter((id) => {
       const course = byId.get(id);
-      return course && eligibility(course, projectedProgress, previousCredits).ready;
+      return course && checkPlannerEligibility(course, projectedProgress, previousCredits).ready;
     });
     for (const id of completable) projectedProgress[id] = "aprobada";
   }
 
   const projectedCredits = credits(projectedProgress);
   return Object.fromEntries(courses.map((course) => {
-    const result = eligibility(course, projectedProgress, projectedCredits);
+    const result = checkPlannerEligibility(course, projectedProgress, projectedCredits);
     return [course.id, {
       ...result,
-      projected: result.ready && !eligibility(course, progress, actualCredits).ready,
+      projected: result.ready && !checkPlannerEligibility(course, progress, actualCredits).ready,
     }];
   }));
 }

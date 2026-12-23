@@ -41,6 +41,7 @@ export const OBJETIVO_LIBRES = 30;
 export const OBJETIVO_ELECTIVAS_TOTAL = OBJETIVO_MINOR + OBJETIVO_LIBRES; // 57
 export const OBJETIVO_GESTION = 27;
 export const OBJETIVO_TECNOLOGIA = 30;
+export const OBJETIVO_PROYECTO_FINAL = 3;
 
 // Fuente: “2026.11 - LN Minors vigentes.xlsx” + Requisitos/FAQs Minors DP L20 (2026.11/12).
 // Las marcas X del Excel definen las materias que conforman cada minor (27 créditos).

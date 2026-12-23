@@ -6,7 +6,7 @@ Tablero personal para organizar la Licenciatura en Gestión de Negocios: materia
 
 - **Mi avance:** consultar las 153 materias del catálogo, buscar con o sin tildes, filtrar por estado y alternar tarjetas/lista. El detalle permite cambiar estados, deshacer y navegar por las correlativas.
 - **Mis electivas:** comparar cuatro minors, conservar la selección al cambiar de línea y ver créditos aprobados, planificados, faltantes y excedentes. La selección sigue visible aunque una materia esté inactiva.
-- **Planificador:** organizar cuatrimestres actuales, futuros e históricos; proyectar requisitos; elegir comisiones; detectar cruces y consultar la semana o una agenda apta para teléfonos.
+- **Planificador:** organizar cuatrimestres actuales, futuros e históricos; proyectar requisitos; elegir comisiones; detectar cruces y consultar la semana o una agenda apta para teléfonos. **Armar plan sugerido** distribuye las materias pendientes en cuatrimestres según correlativas, créditos y la oferta publicada, con deshacer.
 - **Mis datos:** descargar y restaurar copias JSON. La importación valida todos los apartados antes de escribir y ofrece un resumen para confirmar.
 - Tema claro/oscuro, navegación por teclado y diálogos con foco contenido y cierre con Escape.
 
@@ -38,6 +38,8 @@ El porcentaje del título respeta la distribución del plan: 132 créditos oblig
 El estado de próxima habilitación supone regularizar las materias en curso. La proyección del planificador supone aprobar las materias previstas en cuatrimestres anteriores, siempre que sus propios requisitos se cumplan. Las materias del mismo cuatrimestre no se habilitan entre sí.
 
 El minor combina 27 créditos de la línea (la totalidad de sus materias) y 30 libres. Dentro de esos mismos 57 créditos se requieren 27 de Gestión y 30 de Tecnología; no son cuatro totales que se suman.
+
+El plan sugerido se arma desde el cuatrimestre actual y extiende la línea de tiempo si hace falta. Toma como máximo 24 créditos por cuatrimestre al elegir materias nuevas (hasta 30 si ya hay materias en curso), ubica las materias en curso en el primer cuatrimestre y respeta la oferta publicada disponible para cada período. Si hay un minor seleccionado, busca cubrir también sus 27 créditos y los 30 libres; las materias que no se pueden ubicar se informan con el motivo. Reemplazar la planificación conserva las comisiones de las materias que quedan en el mismo cuatrimestre y los bloqueos horarios, y puede deshacerse mientras no se edite el plan manualmente.
 
 ## Guardado y copias
 
