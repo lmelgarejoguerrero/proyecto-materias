@@ -5,6 +5,7 @@ import { Plus, Search, X } from "lucide-react";
 
 import { Modal } from "@/components/Modal";
 import { MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
+import type { MateriaPlan } from "@/types/plan";
 
 interface AddCourseModalProps {
   open: boolean;
@@ -51,6 +52,27 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
         return left.id.localeCompare(right.id);
       });
   }, [materias, eligibility, plannedIds, progreso, search, showAll]);
+
+  // Agrupamos por año del plan y, dentro de cada uno, por cuatrimestre.
+  const grouped = useMemo(() => {
+    const byYear = new Map<number, Map<number, MateriaPlan[]>>();
+    for (const materia of available) {
+      const term = materia.cuatrimestre;
+      const year = Math.ceil(term / 2);
+      const terms = byYear.get(year) ?? new Map<number, MateriaPlan[]>();
+      const courses = terms.get(term) ?? [];
+      courses.push(materia);
+      terms.set(term, courses);
+      byYear.set(year, terms);
+    }
+    return [...byYear.entries()]
+      .sort(([left], [right]) => left - right)
+      .map(([year, terms]) => ({
+        year,
+        total: [...terms.values()].reduce((sum, courses) => sum + courses.length, 0),
+        terms: [...terms.entries()].sort(([left], [right]) => left - right),
+      }));
+  }, [available]);
 
   const close = () => {
     setError(null);
@@ -113,50 +135,78 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
           <p className="text-[11px] leading-5 text-slate-500">“Según tu plan” asume aprobar cuatris anteriores; correlativas del mismo cuatri no cuentan.</p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-          {scheduleError ? (
-            <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" role="status">
-              No pudimos cargar los horarios. Podés agregar la materia y elegir la comisión cuando estén disponibles.
-            </p>
-          ) : null}
-          {error ? <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
-          {available.length > 0 ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {available.map((materia) => {
-                const readiness = eligibility[materia.id];
-                const ready = readiness?.ready;
-                const exceedsCredits = activeCredits + materia.creditos > MAX_CREDITS;
-                return (
-                  <div key={`available-${materia.id}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-semibold text-slate-500">{materia.id}</span>
-                        <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${ready ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
-                          {materia.estadoOferta === "inactiva" ? "Oferta inactiva" : ready ? readiness.projected ? "Según tu plan" : "Podés cursar" : "Revisar requisitos"}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
-                      <p className="mt-1 text-xs text-slate-500">{materia.creditos} cr{exceedsCredits ? " · No entra en este cuatri" : ""}</p>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="p-4 sm:p-5">
+            {scheduleError ? (
+              <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" role="status">
+                No pudimos cargar los horarios. Podés agregar la materia y elegir la comisión cuando estén disponibles.
+              </p>
+            ) : null}
+            {error ? <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
+            {available.length > 0 ? (
+              <div className="space-y-6">
+                {grouped.map(({ year, total, terms }) => (
+                  <section key={year} aria-labelledby={`add-year-${year}`}>
+                    <div className="sticky top-0 z-10 -mx-4 mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 sm:-mx-5 sm:px-5">
+                      <h3 id={`add-year-${year}`} className="text-sm font-semibold text-slate-950">Año {year}</h3>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {total} {total === 1 ? "materia" : "materias"}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => moveCourse(materia.id, activeSlotId)}
-                      disabled={!hydrated || exceedsCredits}
-                      title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
-                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
-                      aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
-                    >
-                      <Plus className="size-4" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs text-slate-500">
-              Sin materias. Probá “Todas” o cambiá la búsqueda.
-            </div>
-          )}
+                    <div className="space-y-4">
+                      {terms.map(([term, courses]) => (
+                        <div key={term} aria-label={`${term % 2 === 1 ? "1.er" : "2.º"} cuatrimestre de año ${year}`}>
+                          <div className="mb-2 flex items-baseline justify-between gap-2">
+                            <h4 className="text-xs font-semibold text-slate-600">
+                              {term % 2 === 1 ? "1.er" : "2.º"} cuatrimestre
+                            </h4>
+                            <span className="text-[11px] text-slate-500">
+                              {courses.length} {courses.length === 1 ? "materia" : "materias"}
+                            </span>
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {courses.map((materia) => {
+                              const readiness = eligibility[materia.id];
+                              const ready = readiness?.ready;
+                              const exceedsCredits = activeCredits + materia.creditos > MAX_CREDITS;
+                              return (
+                                <div key={`available-${materia.id}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-mono text-[10px] font-semibold text-slate-500">{materia.id}</span>
+                                      <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${ready ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500"}`}>
+                                        {materia.estadoOferta === "inactiva" ? "Oferta inactiva" : ready ? readiness.projected ? "Según tu plan" : "Podés cursar" : "Revisar requisitos"}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
+                                    <p className="mt-1 text-xs text-slate-500">{materia.creditos} cr{exceedsCredits ? " · No entra en este cuatri" : ""}</p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => moveCourse(materia.id, activeSlotId)}
+                                    disabled={!hydrated || exceedsCredits}
+                                    title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
+                                    className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
+                                  >
+                                    <Plus className="size-4" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-xs text-slate-500">
+                Sin materias. Probá “Todas” o cambiá la búsqueda.
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </Modal>
