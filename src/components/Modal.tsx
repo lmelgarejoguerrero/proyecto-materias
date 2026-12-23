@@ -34,6 +34,13 @@ export function Modal({ open, onClose, labelledBy, className = "", initialFocusR
       ref={ref}
       aria-labelledby={labelledBy}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        // Algunos campos (por ejemplo, la búsqueda) consumen Escape para limpiarse;
+        // dentro de un diálogo modal preferimos que Escape siempre lo cierre.
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();

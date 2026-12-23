@@ -1,7 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import {
+  annotateCommissionOptions,
+  suggestCommissions,
+  type CommissionOptionAnnotation,
+  type SchedulerRow,
+} from "@/lib/commissionScheduler";
 import { isPlannerSlotId, isValidPlannerBlock, parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
 import type { PlannerEligibility, PlannerSlot, PlannerStorage } from "@/lib/plannerUtils";
 import { findOffering, findReferenceOffering, normalizeScheduleData } from "@/lib/scheduleUtils";
@@ -17,11 +23,20 @@ import type {
 const STORAGE_PLANNER_KEY = "tablero-materias:planificador:v1";
 export const MAX_CREDITS = 30;
 export const IDEAL_CREDITS = 24;
+const MAX_HISTORY = 30;
 
 export interface PlannerScheduleRow {
   course: MateriaPlan;
   offering: ScheduleOffering | undefined;
   isReference: boolean;
+}
+
+export interface PlannerScenario {
+  plan: Record<string, string[]>;
+  commissions: Record<string, Record<string, string>>;
+  manualSlots: string[];
+  slots: PlannerSlot[];
+  savedAt: number;
 }
 
 interface RemovedCourse {
@@ -30,11 +45,18 @@ interface RemovedCourse {
   commissionId?: string;
 }
 
-interface PreviousPlan {
+interface PlanSnapshot {
   plan: Record<string, string[]>;
   commissions: Record<string, Record<string, string>>;
+  blocks: Record<string, ScheduleBlock[]>;
+  manualSlots: string[];
   activeSlotId: string;
   slots: PlannerSlot[];
+}
+
+interface AutoNotice {
+  slotId: string;
+  courseIds: string[];
 }
 
 interface PlannerContextValue {
@@ -66,6 +88,25 @@ interface PlannerContextValue {
   storageError: string | null;
   error: string | null;
   lastRemoved: RemovedCourse | null;
+  // Ajuste automático de comisiones
+  activeAutoEnabled: boolean;
+  activeSuggestedCommissions: Record<string, string>;
+  activeCommissionAnnotations: Record<string, Record<string, CommissionOptionAnnotation>>;
+  autoNotice: AutoNotice | null;
+  setSlotAuto: (slotId: string, enabled: boolean) => void;
+  optimizeActiveCommissions: () => "changed" | "same" | "unavailable";
+  dismissAutoNotice: () => void;
+  // Historial, escenario y arrastre
+  canUndo: boolean;
+  canRedo: boolean;
+  undoPlanChange: () => void;
+  redoPlanChange: () => void;
+  scenario: PlannerScenario | null;
+  saveScenario: () => void;
+  restoreScenario: () => void;
+  clearScenario: () => void;
+  dragCourseId: string | null;
+  setDragCourseId: (courseId: string | null) => void;
   selectCommission: (courseId: string, commissionId: string) => void;
   addBlock: (block: Omit<ScheduleBlock, "id">) => boolean;
   removeBlock: (blockId: string) => void;
@@ -99,11 +140,33 @@ function createSlots(count = 6): PlannerSlot[] {
     return {
       id: `${year}-${period}`,
       label: `${period}° cuatrimestre de ${year}`,
-      shortLabel: `${year} · ${period}°`,
       year,
       period,
+      shortLabel: `${year} · ${period}°`,
     };
   });
+}
+
+function clonePlan(source: Record<string, string[]>): Record<string, string[]> {
+  return Object.fromEntries(Object.entries(source).map(([slotId, ids]) => [slotId, [...ids]]));
+}
+
+function cloneCommissions(
+  source: Record<string, Record<string, string>>,
+): Record<string, Record<string, string>> {
+  return Object.fromEntries(
+    Object.entries(source).map(([slotId, rows]) => [slotId, { ...rows }]),
+  );
+}
+
+function cloneBlocks(source: Record<string, ScheduleBlock[]>): Record<string, ScheduleBlock[]> {
+  return Object.fromEntries(
+    Object.entries(source).map(([slotId, list]) => [slotId, list.map((block) => ({ ...block }))]),
+  );
+}
+
+function cloneSlots(source: PlannerSlot[]): PlannerSlot[] {
+  return source.map((slot) => ({ ...slot }));
 }
 
 interface PlannerProviderProps {
@@ -123,6 +186,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     Record<string, Record<string, string>>
   >({});
   const [blocks, setBlocks] = useState<Record<string, ScheduleBlock[]>>({});
+  const [manualSlots, setManualSlots] = useState<string[]>([]);
   const [activeSlotId, setActiveSlotId] = useState(slots[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -132,7 +196,13 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
   const [scheduleRequest, setScheduleRequest] = useState(0);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [lastRemoved, setLastRemoved] = useState<RemovedCourse | null>(null);
-  const [previousPlan, setPreviousPlan] = useState<PreviousPlan | null>(null);
+  const [undoApplyAvailable, setUndoApplyAvailable] = useState(false);
+  const [past, setPast] = useState<PlanSnapshot[]>([]);
+  const [future, setFuture] = useState<PlanSnapshot[]>([]);
+  const [scenario, setScenario] = useState<PlannerScenario | null>(null);
+  const [autoNotice, setAutoNotice] = useState<AutoNotice | null>(null);
+  const [dragCourseId, setDragCourseId] = useState<string | null>(null);
+  const priorityRef = useRef<{ slotId: string; courseId: string } | null>(null);
   const currentSlotId = initialSlots[0]?.id ?? "";
 
   useEffect(() => {
@@ -184,6 +254,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       setPlan(normalized);
       setCommissionSelections(normalizedCommissions);
       setBlocks(normalizedBlocks);
+      setManualSlots((stored.manualSlots ?? []).filter((slotId) => validSlots.has(slotId)));
       if (stored.active && validSlots.has(stored.active)) setActiveSlotId(stored.active);
       setHydrated(true);
     });
@@ -202,6 +273,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
           planificador: plan,
           comisiones: commissionSelections,
           bloqueos: blocks,
+          ...(manualSlots.length > 0 ? { sinAuto: manualSlots } : {}),
         }),
       );
     } catch {
@@ -209,7 +281,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     }
     const frame = window.requestAnimationFrame(() => setStorageError(failure));
     return () => window.cancelAnimationFrame(frame);
-  }, [activeSlotId, blocks, commissionSelections, hasExplicitChanges, hydrated, plan]);
+  }, [activeSlotId, blocks, commissionSelections, hasExplicitChanges, hydrated, manualSlots, plan]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -282,6 +354,15 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       }),
     [activeCourses, activeSlot, offerings],
   );
+  const activeSchedulerRows = useMemo<SchedulerRow[]>(
+    () =>
+      activeScheduleRows.map(({ course, offering }) => ({
+        courseId: course.id,
+        courseName: course.nombre,
+        offering,
+      })),
+    [activeScheduleRows],
+  );
   const activeEvents = useMemo(() => {
     if (!activeSlot) return [];
     const events: PlannerScheduleEvent[] = [];
@@ -331,7 +412,146 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     [activeSlotId, materias, plan, progreso, slots],
   );
   const activeCredits = creditsBySlot[activeSlotId] ?? 0;
-  const activeBlocks = blocks[activeSlotId] ?? [];
+  const activeBlocks = useMemo(() => blocks[activeSlotId] ?? [], [blocks, activeSlotId]);
+  const activeAutoEnabled = !manualSlots.includes(activeSlotId);
+
+  const activeSuggestion = useMemo(
+    () =>
+      suggestCommissions({
+        rows: activeSchedulerRows,
+        blocks: activeBlocks,
+        current: commissionSelections[activeSlotId] ?? {},
+      }),
+    [activeSchedulerRows, activeBlocks, activeSlotId, commissionSelections],
+  );
+  const activeCommissionAnnotations = useMemo(
+    () =>
+      annotateCommissionOptions(
+        activeSchedulerRows,
+        activeBlocks,
+        commissionSelections[activeSlotId] ?? {},
+        activeSuggestion.selections,
+      ),
+    [activeSchedulerRows, activeBlocks, activeSlotId, commissionSelections, activeSuggestion],
+  );
+
+  // Ajuste automático: recalcula las comisiones de cada cuatrimestre con ajuste activo
+  // cuando cambian materias, bloqueos u oferta. Respeta las selecciones vigentes mientras
+  // sean compatibles y prioriza la comisión que el usuario acaba de elegir.
+  useEffect(() => {
+    if (!hydrated || scheduleLoading) return;
+    const nextCommissions = { ...commissionSelections };
+    let anyChanged = false;
+    const changedBySlot: Record<string, string[]> = {};
+    const priority = priorityRef.current;
+    priorityRef.current = null;
+
+    for (const slot of slots) {
+      const ids = plan[slot.id] ?? [];
+      if (ids.length === 0 || manualSlots.includes(slot.id)) continue;
+      const rows: SchedulerRow[] = ids.map((courseId) => {
+        const course = courseMap.get(courseId);
+        const exact = findOffering(offerings, courseId, slot.year, slot.period);
+        const reference = !exact?.commissions.length
+          ? findReferenceOffering(offerings, courseId, slot.year, slot.period)
+          : undefined;
+        const offering = exact?.commissions.length ? exact : reference ?? exact;
+        return { courseId, courseName: course?.nombre ?? courseId, offering };
+      });
+      if (rows.every((row) => (row.offering?.commissions.length ?? 0) === 0)) continue;
+      const currentForSlot = commissionSelections[slot.id] ?? {};
+      const result = suggestCommissions({
+        rows,
+        blocks: blocks[slot.id] ?? [],
+        current: currentForSlot,
+        priorityCourseId: priority?.slotId === slot.id ? priority.courseId : undefined,
+      });
+      const merged: Record<string, string> = {};
+      let slotChanged = false;
+      for (const row of rows) {
+        const existing = currentForSlot[row.courseId];
+        const hasCommissions = (row.offering?.commissions.length ?? 0) > 0;
+        const nextId = hasCommissions ? result.selections[row.courseId] ?? existing : existing;
+        if (nextId) merged[row.courseId] = nextId;
+        if (nextId !== existing) slotChanged = true;
+      }
+      if (slotChanged) {
+        anyChanged = true;
+        nextCommissions[slot.id] = merged;
+        changedBySlot[slot.id] = rows
+          .filter((row) => merged[row.courseId] !== currentForSlot[row.courseId])
+          .map((row) => row.courseId);
+      }
+    }
+
+    if (!anyChanged) return;
+    setCommissionSelections(nextCommissions);
+    setHasExplicitChanges(true);
+    const preferred =
+      (changedBySlot[activeSlotId] ? [activeSlotId, changedBySlot[activeSlotId]] as const : null) ??
+      Object.entries(changedBySlot)[0];
+    if (preferred) setAutoNotice({ slotId: preferred[0], courseIds: preferred[1] });
+  }, [
+    activeSlotId, blocks, commissionSelections, courseMap, hydrated, manualSlots, offerings, plan,
+    scheduleLoading, slots,
+  ]);
+
+  const captureSnapshot = (): PlanSnapshot => ({
+    plan: clonePlan(plan),
+    commissions: cloneCommissions(commissionSelections),
+    blocks: cloneBlocks(blocks),
+    manualSlots: [...manualSlots],
+    activeSlotId,
+    slots: cloneSlots(slots),
+  });
+
+  const applySnapshot = (snapshot: PlanSnapshot) => {
+    setSlots(cloneSlots(snapshot.slots));
+    setPlan(clonePlan(snapshot.plan));
+    setCommissionSelections(cloneCommissions(snapshot.commissions));
+    setBlocks(cloneBlocks(snapshot.blocks));
+    setManualSlots([...snapshot.manualSlots]);
+    // Al deshacer un movimiento conservamos el cuatrimestre que estás mirando
+    // mientras siga existiendo en el plan restaurado.
+    if (snapshot.slots.some((slot) => slot.id === activeSlotId)) setActiveSlotId(activeSlotId);
+    else setActiveSlotId(snapshot.activeSlotId);
+  };
+
+  const recordHistory = () => {
+    const snapshot = captureSnapshot();
+    setPast((current) => [...current.slice(-(MAX_HISTORY - 1)), snapshot]);
+    setFuture([]);
+    setLastRemoved(null);
+    setUndoApplyAvailable(false);
+  };
+
+  const undoPlanChange = () => {
+    if (past.length === 0) return;
+    const previous = past[past.length - 1];
+    const current = captureSnapshot();
+    setPast((items) => items.slice(0, -1));
+    setFuture((items) => [current, ...items].slice(0, MAX_HISTORY));
+    applySnapshot(previous);
+    setHasExplicitChanges(true);
+    setLastRemoved(null);
+    setUndoApplyAvailable(false);
+    setAutoNotice(null);
+    setError(null);
+  };
+
+  const redoPlanChange = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    const current = captureSnapshot();
+    setFuture((items) => items.slice(1));
+    setPast((items) => [...items.slice(-(MAX_HISTORY - 1)), current]);
+    applySnapshot(next);
+    setHasExplicitChanges(true);
+    setLastRemoved(null);
+    setUndoApplyAvailable(false);
+    setAutoNotice(null);
+    setError(null);
+  };
 
   const addBlock = (input: Omit<ScheduleBlock, "id">) => {
     if (!activeSlot) return false;
@@ -354,6 +574,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       to: input.to,
       label,
     };
+    recordHistory();
     setHasExplicitChanges(true);
     setBlocks((current) => ({
       ...current,
@@ -363,6 +584,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
   };
 
   const removeBlock = (blockId: string) => {
+    if (!activeBlocks.some((block) => block.id === blockId)) return;
+    recordHistory();
     setHasExplicitChanges(true);
     setBlocks((current) => ({
       ...current,
@@ -383,9 +606,11 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       setError(`${course.nombre} dejaría ese cuatrimestre en ${resultCredits} créditos. El máximo es ${MAX_CREDITS}.`);
       return;
     }
+    if (sourceSlotId === targetSlotId) return;
 
+    recordHistory();
     const next = { ...plan, [targetSlotId]: [...targetWithoutCourse, courseId] };
-    if (sourceSlotId && sourceSlotId !== targetSlotId) {
+    if (sourceSlotId) {
       next[sourceSlotId] = (plan[sourceSlotId] ?? []).filter((id) => id !== courseId);
       setCommissionSelections((current) => {
         const updated = { ...current };
@@ -395,16 +620,25 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
         delete updated[targetSlotId][courseId];
         return updated;
       });
+    } else {
+      setCommissionSelections((current) => {
+        const updated = { ...current };
+        updated[targetSlotId] = { ...(current[targetSlotId] ?? {}) };
+        delete updated[targetSlotId][courseId];
+        return updated;
+      });
     }
     setHasExplicitChanges(true);
-    setPreviousPlan(null);
     setPlan(next);
     setError(null);
+    setAutoNotice(null);
+    setDragCourseId(null);
   };
 
   const removeCourse = (courseId: string, slotId: string) => {
+    recordHistory();
     setHasExplicitChanges(true);
-    setPreviousPlan(null);
+    setAutoNotice(null);
     setLastRemoved({ courseId, slotId, commissionId: commissionSelections[slotId]?.[courseId] });
     setPlan((current) => ({ ...current, [slotId]: (current[slotId] ?? []).filter((id) => id !== courseId) }));
     setCommissionSelections((current) => {
@@ -417,23 +651,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
 
   const undoRemove = () => {
     if (!lastRemoved || plannedIds.has(lastRemoved.courseId)) return;
-    const course = courseMap.get(lastRemoved.courseId);
-    if (!course) return;
-    if ((creditsBySlot[lastRemoved.slotId] ?? 0) + course.creditos > MAX_CREDITS) {
-      setError(`Para restaurar ${course.nombre}, liberá créditos en ese cuatrimestre.`);
-      return;
-    }
-    setHasExplicitChanges(true);
-    setPreviousPlan(null);
-    setPlan((current) => ({ ...current, [lastRemoved.slotId]: [...(current[lastRemoved.slotId] ?? []), lastRemoved.courseId] }));
-    if (lastRemoved.commissionId) {
-      setCommissionSelections((current) => ({
-        ...current,
-        [lastRemoved.slotId]: { ...current[lastRemoved.slotId], [lastRemoved.courseId]: lastRemoved.commissionId! },
-      }));
-    }
-    setLastRemoved(null);
-    setError(null);
+    undoPlanChange();
   };
 
   const applyPlan = (nextPlan: Record<string, string[]>) => {
@@ -449,6 +667,17 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       if (courseIds.length > 0) normalized[slotId] = courseIds;
     }
 
+    // Guardamos el plan anterior como escenario para poder compararlo después.
+    if (!scenario && plannedIds.size > 0) {
+      setScenario({
+        plan: clonePlan(plan),
+        commissions: cloneCommissions(commissionSelections),
+        manualSlots: [...manualSlots],
+        slots: cloneSlots(slots),
+        savedAt: Date.now(),
+      });
+    }
+
     const nextCommissions: Record<string, Record<string, string>> = {};
     for (const [slotId, courseIds] of Object.entries(normalized)) {
       const rows: Record<string, string> = {};
@@ -458,45 +687,44 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       }
       if (Object.keys(rows).length > 0) nextCommissions[slotId] = rows;
     }
+    const nextManualSlots = manualSlots.filter((slotId) => (normalized[slotId]?.length ?? 0) === 0);
 
     const nextSlots = restorePlannerSlots(slots, {
       plan: normalized,
       commissions: nextCommissions,
       blocks,
+      manualSlots: nextManualSlots,
     });
     const firstWithCourses = nextSlots.find((slot) => (normalized[slot.id]?.length ?? 0) > 0)?.id;
-    setPreviousPlan({
-      plan: Object.fromEntries(Object.entries(plan).map(([slotId, ids]) => [slotId, [...ids]])),
-      commissions: Object.fromEntries(
-        Object.entries(commissionSelections).map(([slotId, rows]) => [slotId, { ...rows }]),
-      ),
-      activeSlotId,
-      slots: slots.map((slot) => ({ ...slot })),
-    });
+    recordHistory();
     setSlots(nextSlots);
     setPlan(normalized);
     setCommissionSelections(nextCommissions);
+    setManualSlots(nextManualSlots);
     if (firstWithCourses) setActiveSlotId(firstWithCourses);
     setHasExplicitChanges(true);
     setLastRemoved(null);
+    setUndoApplyAvailable(true);
+    setAutoNotice(null);
     setError(null);
   };
 
   const undoApplyPlan = () => {
-    if (!previousPlan) return;
-    setSlots(previousPlan.slots);
-    setPlan(previousPlan.plan);
-    setCommissionSelections(previousPlan.commissions);
-    setActiveSlotId(previousPlan.activeSlotId);
-    setPreviousPlan(null);
-    setHasExplicitChanges(true);
-    setLastRemoved(null);
-    setError(null);
+    if (!undoApplyAvailable) return;
+    undoPlanChange();
   };
 
   const selectCommission = (courseId: string, commissionId: string) => {
+    recordHistory();
     setHasExplicitChanges(true);
-    setPreviousPlan(null);
+    setError(null);
+    if (!commissionId) {
+      // Vaciar una comisión con ajuste automático activo pausa el ajuste en este cuatrimestre.
+      setManualSlots((current) => current.includes(activeSlotId) ? current : [...current, activeSlotId]);
+      priorityRef.current = null;
+    } else {
+      priorityRef.current = { slotId: activeSlotId, courseId };
+    }
     setCommissionSelections((current) => {
       const slotSelections = { ...(current[activeSlotId] ?? {}) };
       if (commissionId) slotSelections[courseId] = commissionId;
@@ -504,6 +732,88 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       return { ...current, [activeSlotId]: slotSelections };
     });
   };
+
+  const setSlotAuto = (slotId: string, enabled: boolean) => {
+    const isManual = manualSlots.includes(slotId);
+    if (enabled === !isManual) return;
+    recordHistory();
+    setManualSlots(enabled
+      ? manualSlots.filter((id) => id !== slotId)
+      : [...manualSlots, slotId]);
+    setHasExplicitChanges(true);
+    setError(null);
+    if (enabled) setAutoNotice(null);
+  };
+
+  const optimizeActiveCommissions = (): "changed" | "same" | "unavailable" => {
+    if (
+      !activeSlot ||
+      !activeSchedulerRows.some((row) => (row.offering?.commissions.length ?? 0) > 0)
+    ) {
+      return "unavailable";
+    }
+    const currentForSlot = commissionSelections[activeSlotId] ?? {};
+    const result = suggestCommissions({
+      rows: activeSchedulerRows,
+      blocks: activeBlocks,
+      current: currentForSlot,
+      forceBest: true,
+    });
+    const merged: Record<string, string> = {};
+    let changed = false;
+    for (const row of activeSchedulerRows) {
+      const nextId = result.selections[row.courseId] ?? currentForSlot[row.courseId];
+      if (nextId) merged[row.courseId] = nextId;
+      if (nextId !== currentForSlot[row.courseId]) changed = true;
+    }
+    if (!changed) {
+      setAutoNotice(null);
+      return "same";
+    }
+    recordHistory();
+    setCommissionSelections((current) => ({ ...current, [activeSlotId]: merged }));
+    setHasExplicitChanges(true);
+    setError(null);
+    setAutoNotice({
+      slotId: activeSlotId,
+      courseIds: activeSchedulerRows
+        .filter((row) => merged[row.courseId] !== currentForSlot[row.courseId])
+        .map((row) => row.courseId),
+    });
+    return "changed";
+  };
+
+  const saveScenario = () => {
+    setScenario({
+      plan: clonePlan(plan),
+      commissions: cloneCommissions(commissionSelections),
+      manualSlots: [...manualSlots],
+      slots: cloneSlots(slots),
+      savedAt: Date.now(),
+    });
+  };
+
+  const restoreScenario = () => {
+    if (!scenario) return;
+    recordHistory();
+    const restoredSlots = cloneSlots(scenario.slots);
+    setSlots(restoredSlots);
+    setPlan(clonePlan(scenario.plan));
+    setCommissionSelections(cloneCommissions(scenario.commissions));
+    setManualSlots([...scenario.manualSlots]);
+    if (restoredSlots.some((slot) => slot.id === activeSlotId)) {
+      // Conservamos el cuatrimestre activo.
+    } else if (restoredSlots[0]) {
+      setActiveSlotId(restoredSlots[0].id);
+    }
+    setHasExplicitChanges(true);
+    setLastRemoved(null);
+    setUndoApplyAvailable(false);
+    setAutoNotice(null);
+    setError(null);
+  };
+
+  const clearScenario = () => setScenario(null);
 
   const selectSlot = (slotId: string) => {
     if (storageReadable) setHasExplicitChanges(true);
@@ -517,8 +827,25 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     materias, progreso, courseMap, slots, currentSlotId, hydrated, activeSlotId, activeSlot,
     activeCourses, activeScheduleRows, activeEvents, activeBlocks, selectedScheduleCount, selectedReferenceCount,
     activeCredits, creditsBySlot, totals, plannedIds, eligibility, plan, commissionSelections, offerings,
-    canUndoApplyPlan: previousPlan !== null,
+    canUndoApplyPlan: undoApplyAvailable,
     scheduleLoading, scheduleError, storageError, error, lastRemoved,
+    activeAutoEnabled,
+    activeSuggestedCommissions: activeSuggestion.selections,
+    activeCommissionAnnotations,
+    autoNotice,
+    setSlotAuto,
+    optimizeActiveCommissions,
+    dismissAutoNotice: () => setAutoNotice(null),
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    undoPlanChange,
+    redoPlanChange,
+    scenario,
+    saveScenario,
+    restoreScenario,
+    clearScenario,
+    dragCourseId,
+    setDragCourseId,
     selectCommission, addBlock, removeBlock, selectSlot, moveCourse, removeCourse, undoRemove,
     applyPlan, undoApplyPlan, retrySchedules, setError,
   };

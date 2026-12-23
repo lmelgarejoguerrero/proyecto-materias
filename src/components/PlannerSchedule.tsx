@@ -175,7 +175,7 @@ export function PlannerSchedule({
             </span>
           ) : null}
           {scheduled.length > 0 || validBlocks.length > 0 ? (
-            <div className="flex rounded-xl bg-slate-100 p-1" aria-label="Formato del horario">
+            <div role="group" className="flex rounded-xl bg-slate-100 p-1" aria-label="Formato del horario">
               <button type="button" onClick={() => setView("semana")} aria-pressed={view === "semana"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "semana" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><CalendarDays className="size-3.5" /> Semana</button>
               <button type="button" onClick={() => setView("agenda")} aria-pressed={view === "agenda"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "agenda" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><List className="size-3.5" /> Agenda</button>
             </div>
@@ -273,7 +273,7 @@ export function PlannerSchedule({
                     <div className="grid" style={{ gridTemplateColumns: gridColumns }}>
                       <div className="sticky left-0 z-10 border-r border-slate-200 bg-slate-50" style={{ height: bodyHeight }}>
                         {Array.from({ length: lastHour - firstHour }, (_, index) => (
-                          <span key={index} className="absolute right-2 font-mono text-[10px] text-slate-400" style={{ top: index * HOUR_HEIGHT + 4 }}>{(firstHour + index).toString().padStart(2, "0")}:00</span>
+                          <span key={index} className="absolute right-2 font-mono text-[10px] text-slate-500" style={{ top: index * HOUR_HEIGHT + 4 }}>{(firstHour + index).toString().padStart(2, "0")}:00</span>
                         ))}
                       </div>
                       {visibleDays.map((day) => (

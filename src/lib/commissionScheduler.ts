@@ -1,0 +1,472 @@
+import {
+  campusTravelMinutes,
+  detectBlockOverlaps,
+  detectScheduleConflicts,
+  isAsynchronousMeeting,
+  isValidScheduleMeeting,
+  timeToMinutes,
+} from "@/lib/scheduleUtils";
+import type {
+  CeitbaScheduleMeeting,
+  PlannerScheduleEvent,
+  ScheduleBlock,
+  ScheduleBlockOverlap,
+  ScheduleCommission,
+  ScheduleConflict,
+  ScheduleOffering,
+} from "@/types/schedule";
+
+export interface SchedulerRow {
+  courseId: string;
+  courseName: string;
+  offering?: ScheduleOffering;
+}
+
+export interface SchedulerInput {
+  rows: SchedulerRow[];
+  blocks?: ScheduleBlock[];
+  /** Selecciones actuales: se prefieren mientras no generen conflictos. */
+  current?: Record<string, string>;
+  /** Curso cuya selección actual tiene prioridad extra (la que el usuario acaba de elegir). */
+  priorityCourseId?: string;
+  /** Si se indica, ignora `current` y busca la mejor combinación global. */
+  forceBest?: boolean;
+}
+
+export interface TermScheduleSuggestion {
+  /** courseId → commissionId para cada materia con comisiones disponibles. */
+  selections: Record<string, string>;
+  /** Materias con oferta pero sin comisiones publicadas. */
+  unassigned: string[];
+  conflicts: ScheduleConflict[];
+  blockOverlaps: ScheduleBlockOverlap[];
+  metrics: {
+    assigned: number;
+    schedulable: number;
+    days: number;
+    gapMinutes: number;
+    conflictFree: boolean;
+  };
+}
+
+export interface CommissionOptionAnnotation {
+  recommended: boolean;
+  block: boolean;
+  overlapsWith: string[];
+  commuteWith: string[];
+  noSeats: boolean;
+  /** Sin cruces con bloqueos ni con las otras comisiones elegidas actualmente. */
+  conflictFree: boolean;
+}
+
+const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+const DAY_INDEX = new Map(DAYS.map((day, index) => [day, index]));
+
+const BLOCK_PENALTY = 10_000;
+const OVERLAP_PENALTY = 3_000;
+const COMMUTE_PENALTY = 800;
+const COMMUTE_SHORTFALL_PENALTY = 10;
+const MAX_SEARCH_NODES = 120_000;
+
+interface Interval {
+  start: number;
+  end: number;
+}
+
+interface PreparedOption {
+  courseId: string;
+  courseName: string;
+  commission: ScheduleCommission;
+  meetings: CeitbaScheduleMeeting[];
+  blockPenalty: number;
+  daysMask: number;
+  noSeats: boolean;
+  index: number;
+}
+
+interface PreparedRow {
+  courseId: string;
+  courseName: string;
+  options: PreparedOption[];
+}
+
+interface SearchTuple {
+  hard: number;
+  deviation: number;
+  days: number;
+  gapMinutes: number;
+  noSeats: number;
+}
+
+function validSyncMeetings(meetings: CeitbaScheduleMeeting[]): CeitbaScheduleMeeting[] {
+  return meetings.filter((meeting) => isValidScheduleMeeting(meeting) && !isAsynchronousMeeting(meeting));
+}
+
+function blockOverlapsBetween(meetings: CeitbaScheduleMeeting[], blocks: ScheduleBlock[]): number {
+  let overlaps = 0;
+  for (const block of blocks) {
+    if (!DAY_INDEX.has(block.day)) continue;
+    const blockStart = timeToMinutes(block.from);
+    const blockEnd = timeToMinutes(block.to);
+    if (!Number.isFinite(blockStart) || !Number.isFinite(blockEnd) || blockStart >= blockEnd) continue;
+    for (const meeting of meetings) {
+      if (meeting.day !== block.day) continue;
+      const start = Math.max(blockStart, timeToMinutes(meeting.time_from));
+      const end = Math.min(blockEnd, timeToMinutes(meeting.time_to));
+      if (start < end) overlaps += 1;
+    }
+  }
+  return overlaps;
+}
+
+function pairPenalty(left: CeitbaScheduleMeeting[], right: CeitbaScheduleMeeting[]): number {
+  let penalty = 0;
+  for (const a of left) {
+    const aStart = timeToMinutes(a.time_from);
+    const aEnd = timeToMinutes(a.time_to);
+    for (const b of right) {
+      if (a.day !== b.day) continue;
+      const bStart = timeToMinutes(b.time_from);
+      const bEnd = timeToMinutes(b.time_to);
+      if (Math.max(aStart, bStart) < Math.min(aEnd, bEnd)) {
+        penalty += OVERLAP_PENALTY;
+        continue;
+      }
+      const required = campusTravelMinutes(a.building, b.building);
+      if (required <= 0) continue;
+      const gap = aEnd <= bStart ? bStart - aEnd : aStart - bEnd;
+      if (gap < required) {
+        penalty += COMMUTE_PENALTY + (required - gap) * COMMUTE_SHORTFALL_PENALTY;
+      }
+    }
+  }
+  return penalty;
+}
+
+function daysMaskOf(meetings: CeitbaScheduleMeeting[]): number {
+  let mask = 0;
+  for (const meeting of meetings) {
+    const index = DAY_INDEX.get(meeting.day);
+    if (index !== undefined) mask |= 1 << index;
+  }
+  return mask;
+}
+
+function countBits(mask: number): number {
+  let count = 0;
+  let value = mask;
+  while (value > 0) {
+    count += value & 1;
+    value >>= 1;
+  }
+  return count;
+}
+
+function gapMinutesOf(chosen: PreparedOption[]): { days: number; gapMinutes: number } {
+  const byDay: Interval[][] = DAYS.map(() => []);
+  let mask = 0;
+  for (const option of chosen) {
+    for (const meeting of option.meetings) {
+      const dayIndex = DAY_INDEX.get(meeting.day);
+      if (dayIndex === undefined) continue;
+      mask |= 1 << dayIndex;
+      byDay[dayIndex].push({ start: timeToMinutes(meeting.time_from), end: timeToMinutes(meeting.time_to) });
+    }
+  }
+  let gapMinutes = 0;
+  for (const intervals of byDay) {
+    if (intervals.length === 0) continue;
+    intervals.sort((left, right) => left.start - right.start || left.end - right.end);
+    let covered = 0;
+    let mergedStart = intervals[0].start;
+    let mergedEnd = intervals[0].end;
+    for (let index = 1; index < intervals.length; index += 1) {
+      const interval = intervals[index];
+      if (interval.start <= mergedEnd) {
+        mergedEnd = Math.max(mergedEnd, interval.end);
+      } else {
+        covered += mergedEnd - mergedStart;
+        mergedStart = interval.start;
+        mergedEnd = interval.end;
+      }
+    }
+    covered += mergedEnd - mergedStart;
+    const firstHourStart = intervals[0].start;
+    const lastHourEnd = intervals.reduce((latest, interval) => Math.max(latest, interval.end), 0);
+    gapMinutes += Math.max(0, lastHourEnd - firstHourStart - covered);
+  }
+  return { days: countBits(mask), gapMinutes };
+}
+
+function compareTuple(left: SearchTuple, right: SearchTuple): number {
+  if (left.hard !== right.hard) return left.hard - right.hard;
+  if (left.deviation !== right.deviation) return left.deviation - right.deviation;
+  if (left.days !== right.days) return left.days - right.days;
+  if (left.gapMinutes !== right.gapMinutes) return left.gapMinutes - right.gapMinutes;
+  return left.noSeats - right.noSeats;
+}
+
+function prepareRows(rows: SchedulerRow[], blocks: ScheduleBlock[], current: Record<string, string>): PreparedRow[] {
+  return rows
+    .map((row) => {
+      const commissions = row.offering?.commissions ?? [];
+      const options: PreparedOption[] = commissions.map((commission, index) => {
+        const meetings = validSyncMeetings(commission.meetings);
+        return {
+          courseId: row.courseId,
+          courseName: row.courseName,
+          commission,
+          meetings,
+          blockPenalty: blockOverlapsBetween(meetings, blocks) * BLOCK_PENALTY,
+          daysMask: daysMaskOf(meetings),
+          noSeats: commission.availableSeats === 0,
+          index,
+        };
+      });
+      // Prioriza explorar primero opciones compatibles con bloqueos y con la selección actual.
+      options.sort((left, right) => {
+        if (left.blockPenalty !== right.blockPenalty) return left.blockPenalty - right.blockPenalty;
+        const leftCurrent = left.commission.id === current[row.courseId] ? 0 : 1;
+        const rightCurrent = right.commission.id === current[row.courseId] ? 0 : 1;
+        if (leftCurrent !== rightCurrent) return leftCurrent - rightCurrent;
+        if (left.noSeats !== right.noSeats) return Number(left.noSeats) - Number(right.noSeats);
+        return left.index - right.index;
+      });
+      return { courseId: row.courseId, courseName: row.courseName, options };
+    })
+    .filter((row) => row.options.length > 0)
+    .sort((left, right) => left.options.length - right.options.length || left.courseId.localeCompare(right.courseId));
+}
+
+function deviationFor(option: PreparedOption, current: Record<string, string>, priorityCourseId?: string): number {
+  const existing = current[option.courseId];
+  if (!existing || existing === option.commission.id) return 0;
+  return option.courseId === priorityCourseId ? 2 : 1;
+}
+
+/**
+ * Busca la mejor combinación de comisiones para un cuatrimestre.
+ *
+ * Prioridad (de mayor a menor):
+ * 1. Evitar bloqueos, cruces de horario y traslados insuficientes entre sedes.
+ * 2. Conservar las comisiones ya elegidas (salvo que generen conflictos).
+ * 3. Menor cantidad de días con clases.
+ * 4. Menos huecos libres entre clases.
+ * 5. Evitar comisiones sin cupo.
+ */
+export function suggestCommissions(input: SchedulerInput): TermScheduleSuggestion {
+  const blocks = (input.blocks ?? []).filter((block) => DAY_INDEX.has(block.day));
+  const current = input.forceBest ? {} : (input.current ?? {});
+  const prepared = prepareRows(input.rows, blocks, current);
+
+  const unassigned = input.rows
+    .filter((row) => (row.offering?.commissions.length ?? 0) === 0)
+    .map((row) => row.courseId);
+
+  const chosen: (PreparedOption | null)[] = prepared.map(() => null);
+  let bestScore: SearchTuple | null = null;
+  let bestChosen: (PreparedOption | null)[] = [];
+  let nodes = 0;
+
+  const evaluateLeaf = (hard: number, deviation: number, days: number) => {
+    const finalChosen = chosen.filter((option): option is PreparedOption => option !== null);
+    const { gapMinutes } = gapMinutesOf(finalChosen);
+    const score: SearchTuple = {
+      hard,
+      deviation,
+      days,
+      gapMinutes,
+      noSeats: finalChosen.filter((option) => option.noSeats).length,
+    };
+    if (!bestScore || compareTuple(score, bestScore) < 0) {
+      bestScore = score;
+      bestChosen = chosen.map((option) => option);
+    }
+  };
+
+  const search = (index: number, hard: number, deviation: number, daysMask: number) => {
+    if (nodes >= MAX_SEARCH_NODES) return;
+    nodes += 1;
+    const partialDays = countBits(daysMask);
+    if (bestScore) {
+      if (
+        hard > bestScore.hard ||
+        (hard === bestScore.hard && deviation > bestScore.deviation) ||
+        (hard === bestScore.hard && deviation === bestScore.deviation && partialDays > bestScore.days)
+      ) {
+        return;
+      }
+    }
+    if (index === prepared.length) {
+      evaluateLeaf(hard, deviation, partialDays);
+      return;
+    }
+    const row = prepared[index];
+    for (const option of row.options) {
+      let pairCost = 0;
+      for (let previous = 0; previous < index; previous += 1) {
+        const selected = chosen[previous];
+        if (selected) pairCost += pairPenalty(option.meetings, selected.meetings);
+      }
+      chosen[index] = option;
+      search(
+        index + 1,
+        hard + option.blockPenalty + pairCost,
+        deviation + deviationFor(option, current, input.priorityCourseId),
+        daysMask | option.daysMask,
+      );
+      chosen[index] = null;
+    }
+  };
+
+  if (prepared.length > 0) {
+    search(0, 0, 0, 0);
+  }
+
+  const selections: Record<string, string> = {};
+  for (const option of bestChosen) {
+    if (option) selections[option.courseId] = option.commission.id;
+  }
+
+  const events = buildCommissionEvents(input.rows, selections);
+  const conflicts = detectScheduleConflicts(events);
+  const blockOverlaps = detectBlockOverlaps(events, blocks);
+  const assigned = Object.keys(selections).length;
+  const { days, gapMinutes } = gapMinutesOf(bestChosen.filter((option): option is PreparedOption => option !== null));
+  // `days` y `gapMinutes` del resultado final ya se calcularon sobre la combinación elegida.
+
+  return {
+    selections,
+    unassigned,
+    conflicts,
+    blockOverlaps,
+    metrics: {
+      assigned,
+      schedulable: prepared.length,
+      days,
+      gapMinutes,
+      conflictFree: assigned === prepared.length && conflicts.length === 0 && blockOverlaps.length === 0,
+    },
+  };
+}
+
+function buildCommissionEvents(
+  rows: SchedulerRow[],
+  selections: Record<string, string>,
+): PlannerScheduleEvent[] {
+  const events: PlannerScheduleEvent[] = [];
+  for (const row of rows) {
+    const commissionId = selections[row.courseId];
+    if (!commissionId || !row.offering) continue;
+    const commission = row.offering.commissions.find((item) => item.id === commissionId);
+    if (!commission) continue;
+    commission.meetings.forEach((meeting, index) => {
+      events.push({
+        ...meeting,
+        id: `${row.courseId}:${commission.id}:${index}`,
+        courseId: row.courseId,
+        courseName: row.courseName,
+        commissionId: commission.id,
+        commissionName: commission.name,
+        isReference: false,
+        sourceYear: row.offering!.year,
+        sourcePeriod: row.offering!.period,
+      });
+    });
+  }
+  return events;
+}
+
+export interface OptionIssue {
+  block: boolean;
+  overlapsWith: string[];
+  commuteWith: string[];
+}
+
+/** Evalúa una comisión contra los bloqueos y las comisiones ya elegidas de otras materias. */
+export function commissionOptionIssues(
+  commission: ScheduleCommission,
+  otherEvents: PlannerScheduleEvent[],
+  blocks: ScheduleBlock[],
+): OptionIssue {
+  const meetings = validSyncMeetings(commission.meetings);
+  const issue: OptionIssue = {
+    block: blockOverlapsBetween(meetings, blocks) > 0,
+    overlapsWith: [],
+    commuteWith: [],
+  };
+  for (const event of otherEvents) {
+    if (!isValidScheduleMeeting(event) || isAsynchronousMeeting(event)) continue;
+    for (const meeting of meetings) {
+      if (meeting.day !== event.day) continue;
+      const start = timeToMinutes(meeting.time_from);
+      const end = timeToMinutes(meeting.time_to);
+      const otherStart = timeToMinutes(event.time_from);
+      const otherEnd = timeToMinutes(event.time_to);
+      if (Math.max(start, otherStart) < Math.min(end, otherEnd)) {
+        if (!issue.overlapsWith.includes(event.courseName)) issue.overlapsWith.push(event.courseName);
+        continue;
+      }
+      const required = campusTravelMinutes(meeting.building, event.building);
+      if (required <= 0) continue;
+      const gap = end <= otherStart ? otherStart - end : start - otherEnd;
+      if (gap < required && !issue.commuteWith.includes(event.courseName)) {
+        issue.commuteWith.push(event.courseName);
+      }
+    }
+  }
+  return issue;
+}
+
+/** Anota cada comisión de cada materia según su compatibilidad con bloqueos y el resto de la selección. */
+export function annotateCommissionOptions(
+  rows: SchedulerRow[],
+  blocks: ScheduleBlock[],
+  selections: Record<string, string>,
+  suggested: Record<string, string>,
+): Record<string, Record<string, CommissionOptionAnnotation>> {
+  const validBlocks = blocks.filter((block) => DAY_INDEX.has(block.day));
+  const result: Record<string, Record<string, CommissionOptionAnnotation>> = {};
+  for (const row of rows) {
+    const annotations: Record<string, CommissionOptionAnnotation> = {};
+    const commissions = row.offering?.commissions ?? [];
+    if (commissions.length === 0) {
+      result[row.courseId] = annotations;
+      continue;
+    }
+    const otherSelections: Record<string, string> = {};
+    for (const [courseId, commissionId] of Object.entries(selections)) {
+      if (courseId !== row.courseId) otherSelections[courseId] = commissionId;
+    }
+    const otherEvents = buildCommissionEvents(rows, otherSelections);
+    for (const commission of commissions) {
+      const issue = commissionOptionIssues(commission, otherEvents, validBlocks);
+      const conflictFree = !issue.block && issue.overlapsWith.length === 0 && issue.commuteWith.length === 0;
+      annotations[commission.id] = {
+        recommended: suggested[row.courseId] === commission.id,
+        block: issue.block,
+        overlapsWith: issue.overlapsWith,
+        commuteWith: issue.commuteWith,
+        noSeats: commission.availableSeats === 0,
+        conflictFree,
+      };
+    }
+    result[row.courseId] = annotations;
+  }
+  return result;
+}
+
+/** Ordena las opciones mostrando primero la sugerida y luego las que no generan cruces. */
+export function sortCommissionsForDisplay(
+  commissions: ScheduleCommission[],
+  annotations: Record<string, CommissionOptionAnnotation> | undefined,
+): ScheduleCommission[] {
+  if (!annotations) return commissions;
+  const rank = (commission: ScheduleCommission): number => {
+    const annotation = annotations[commission.id];
+    if (!annotation) return 2;
+    if (annotation.recommended) return 0;
+    return annotation.conflictFree ? 1 : 2;
+  };
+  return [...commissions].sort((left, right) => rank(left) - rank(right));
+}

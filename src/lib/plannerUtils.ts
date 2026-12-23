@@ -14,6 +14,8 @@ export interface PlannerStorage {
   plan: Record<string, string[]>;
   commissions: Record<string, Record<string, string>>;
   blocks: Record<string, ScheduleBlock[]>;
+  /** Cuatrimestres donde se pausó el ajuste automático de comisiones. */
+  manualSlots?: string[];
 }
 
 export const PLANNER_DAYS = [
@@ -54,7 +56,7 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
     if (!isRecord(source)) return null;
     const plan: Record<string, string[]> = {};
     for (const [slotId, ids] of Object.entries(source)) {
-      if (["version", "slotActivoId", "comisiones", "bloqueos"].includes(slotId)) continue;
+      if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto"].includes(slotId)) continue;
       if (!isPlannerSlotId(slotId) || !Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return null;
       plan[slotId] = [...new Set(ids)];
     }
@@ -92,11 +94,19 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
         blocks[slotId] = rows;
       }
     }
+    let manualSlots: string[] | undefined;
+    if (parsed.sinAuto !== undefined) {
+      if (!Array.isArray(parsed.sinAuto) || !parsed.sinAuto.every((id) => typeof id === "string" && isPlannerSlotId(id))) {
+        return null;
+      }
+      manualSlots = [...new Set(parsed.sinAuto as string[])];
+    }
     return {
       active: typeof parsed.slotActivoId === "string" && isPlannerSlotId(parsed.slotActivoId) ? parsed.slotActivoId : undefined,
       plan,
       commissions,
       blocks,
+      ...(manualSlots !== undefined ? { manualSlots } : {}),
     };
   } catch {
     return null;
@@ -109,6 +119,7 @@ export function restorePlannerSlots(current: PlannerSlot[], stored: PlannerStora
     ...Object.keys(stored.plan),
     ...Object.keys(stored.commissions),
     ...Object.keys(stored.blocks ?? {}),
+    ...(stored.manualSlots ?? []),
     ...(stored.active ? [stored.active] : []),
   ]);
   return [...ids].filter(isPlannerSlotId).sort().map((id) => {

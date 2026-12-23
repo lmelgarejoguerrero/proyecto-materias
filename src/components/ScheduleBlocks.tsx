@@ -80,11 +80,11 @@ export function ScheduleBlocks() {
             </label>
             <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
               Desde
-              <input type="time" step={300} value={from} onChange={(event) => { setFrom(event.target.value); setError(null); }} className={FIELD} />
+              <input type="time" step={300} value={from} aria-invalid={Boolean(error)} aria-describedby={error ? "schedule-blocks-error" : undefined} onChange={(event) => { setFrom(event.target.value); setError(null); }} className={FIELD} />
             </label>
             <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
               Hasta
-              <input type="time" step={300} value={to} onChange={(event) => { setTo(event.target.value); setError(null); }} className={FIELD} />
+              <input type="time" step={300} value={to} aria-invalid={Boolean(error)} aria-describedby={error ? "schedule-blocks-error" : undefined} onChange={(event) => { setTo(event.target.value); setError(null); }} className={FIELD} />
             </label>
             <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
               Actividad
@@ -100,13 +100,13 @@ export function ScheduleBlocks() {
             <button
               type="submit"
               disabled={!activeSlot}
-              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-400 ${FOCUS}`}
+              className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50 ${FOCUS}`}
             >
               <Plus className="size-4" /> Bloquear
             </button>
           </form>
 
-          {error ? <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">{error}</p> : null}
+          {error ? <p id="schedule-blocks-error" role="alert" className="mt-2 text-xs font-semibold text-rose-700">{error}</p> : null}
 
           {activeBlocks.length > 0 ? (
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="Horarios bloqueados">

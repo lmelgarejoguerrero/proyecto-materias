@@ -1,28 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type DragEvent } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   Clock3,
   ExternalLink,
+  GitCompareArrows,
+  GripVertical,
   Info,
   Plus,
+  Redo2,
   RefreshCw,
   RotateCcw,
   Sparkles,
   Star,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 
 import { AddCourseModal } from "@/components/AddCourseModal";
+import { AutoCommissionNotice, CommissionAutoToggle } from "@/components/CommissionAutoControl";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
 import { Modal } from "@/components/Modal";
 import { IDEAL_CREDITS, MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
 import { PlannerTerms } from "@/components/PlannerTerms";
 import { MINOR_LABELS, MINOR_OPTIONS } from "@/data/minorsMetadata";
 import { useForoReviews } from "@/hooks/useForoReviews";
+import { comparePlanScenarios, previewCourseMove, type PlanMoveImpact } from "@/lib/plannerAnalysis";
 import { armarPlanSugerido, type PlanSugeridoResult } from "@/lib/planSuggestion";
 import { foroItbaCourseUrl } from "@/lib/scheduleUtils";
 import { formatReviewScore } from "@/lib/reviewFormat";
@@ -40,19 +48,30 @@ interface PlanFeedback {
   result?: PlanSugeridoResult;
 }
 
+interface MoveFeedback {
+  tone: "info" | "warning";
+  message: string;
+}
+
 const MINOR_STORAGE_KEY = "malla-curricular:minors:v1";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
 
 export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) {
   const {
     materias, progreso, courseMap, slots, currentSlotId, activeSlotId, activeSlot, activeCourses,
     activeScheduleRows, selectedScheduleCount, activeCredits, totals, plannedIds, eligibility, hydrated,
-    offerings, canUndoApplyPlan, scheduleLoading, scheduleError, storageError, error, lastRemoved,
-    moveCourse, removeCourse, undoRemove, applyPlan, undoApplyPlan, retrySchedules,
+    plan, offerings, canUndoApplyPlan, canUndo, canRedo, scenario, dragCourseId, scheduleLoading,
+    scheduleError, storageError, error, lastRemoved, moveCourse, removeCourse, undoRemove, applyPlan,
+    undoApplyPlan, retrySchedules, setError, undoPlanChange, redoPlanChange, saveScenario,
+    restoreScenario, clearScenario, setDragCourseId,
   } = usePlanner();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedMinor, setSelectedMinor] = useState<MinorTag | null>(null);
   const [pendingSuggestion, setPendingSuggestion] = useState<PlanSugeridoResult | null>(null);
   const [planFeedback, setPlanFeedback] = useState<PlanFeedback | null>(null);
+  const [pendingMove, setPendingMove] = useState<{ courseId: string; impact: PlanMoveImpact } | null>(null);
+  const [moveFeedback, setMoveFeedback] = useState<MoveFeedback | null>(null);
+  const [scenarioOpen, setScenarioOpen] = useState(false);
   const { courses: foroReviews } = useForoReviews(activeCourses.map((course) => course.id));
 
   useEffect(() => {
@@ -127,8 +146,10 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
   };
 
   const applySuggestion = (suggestion: PlanSugeridoResult) => {
+    const savedPreviousAsScenario = !scenario && plannedIds.size > 0;
     applyPlan(suggestion.plan);
     setPendingSuggestion(null);
+    setMoveFeedback(null);
     const lines: string[] = [
       suggestion.minor
         ? `Minor: ${MINOR_LABELS[suggestion.minor]}.`
@@ -140,6 +161,10 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
         : []),
       ...(suggestion.publishedTerms.length > 0
         ? [`Se respetó la oferta publicada de ${suggestion.publishedTerms.join(", ")}.`]
+        : []),
+      "El ajuste automático asigna las comisiones según tus bloqueos, cruces y traslados; podés pausarlo o cambiarlas a mano.",
+      ...(savedPreviousAsScenario
+        ? ["Guardamos tu plan anterior como escenario para que puedas compararlo."]
         : []),
       ...suggestion.warnings,
       ...(suggestion.unscheduled.length > 0
@@ -157,11 +182,106 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
 
   const handleUndoPlan = () => {
     undoApplyPlan();
+    setMoveFeedback(null);
     setPlanFeedback({
       tone: "info",
       title: "Plan anterior restaurado",
       lines: ["Volviste a la planificación que tenías antes del plan sugerido."],
     });
+  };
+
+  const courseName = (courseId: string) => courseMap.get(courseId)?.nombre ?? courseId;
+  const slotShortLabel = (slotId: string) => slots.find((slot) => slot.id === slotId)?.shortLabel ?? slotId;
+  const slotLabel = (slotId: string) => slots.find((slot) => slot.id === slotId)?.label ?? slotId;
+
+  const commitMove = (impact: PlanMoveImpact) => {
+    const course = courseMap.get(impact.courseId);
+    const target = slots.find((slot) => slot.id === impact.targetSlotId);
+    moveCourse(impact.courseId, impact.targetSlotId);
+    const parts: string[] = [`Movimos ${course?.nombre ?? impact.courseId} a ${target?.label ?? impact.targetSlotId}.`];
+    if (impact.after && !impact.after.ready) {
+      const missing = impact.after.missingPrerequisites.map((id) => courseName(id));
+      if (missing.length > 0) parts.push(`Queda con correlativas pendientes: ${missing.join(", ")}.`);
+      if (impact.after.missingCredits > 0) parts.push(`Necesita ${impact.after.missingCredits} créditos aprobados más.`);
+    }
+    if (impact.newlyBlocked.length > 0) {
+      parts.push(`Afecta los requisitos de ${impact.newlyBlocked.map((item) => courseName(item.courseId)).join(", ")}.`);
+    }
+    if (impact.unlocked.length > 0) {
+      parts.push(`Desbloquea ${impact.unlocked.map((id) => courseName(id)).join(", ")}.`);
+    }
+    setMoveFeedback({ tone: impact.hasIssues ? "warning" : "info", message: parts.join(" ") });
+    setPendingMove(null);
+  };
+
+  const requestMoveCourse = (courseId: string, targetSlotId: string) => {
+    const source = slots.find((slot) => (plan[slot.id] ?? []).includes(courseId));
+    if (source?.id === targetSlotId) return;
+    const impact = previewCourseMove({
+      materias,
+      progreso,
+      plan,
+      orderedSlotIds: slots.map((slot) => slot.id),
+      courseId,
+      targetSlotId,
+      maxCredits: MAX_CREDITS,
+    });
+    if (impact.creditsExceeded) {
+      setError(`${courseName(courseId)} dejaría ese cuatrimestre en ${impact.targetCredits} créditos. El máximo es ${MAX_CREDITS}.`);
+      return;
+    }
+    if (impact.hasIssues) {
+      setPendingMove({ courseId, impact });
+      return;
+    }
+    commitMove(impact);
+  };
+
+  const handleDragStart = (event: DragEvent<HTMLElement>, courseId: string) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("button, select, a, input, textarea")) {
+      event.preventDefault();
+      return;
+    }
+    setDragCourseId(courseId);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-materia", courseId);
+    event.dataTransfer.setData("text/plain", courseId);
+  };
+
+  const handleScenarioClick = () => {
+    if (scenario) {
+      setScenarioOpen(true);
+      return;
+    }
+    if (plannedIds.size === 0) return;
+    saveScenario();
+    setScenarioOpen(true);
+    setMoveFeedback({
+      tone: "info",
+      message: "Guardamos tu plan actual como escenario. Hacé cambios o armá un plan sugerido y tocá “Comparar escenario” para ver las diferencias.",
+    });
+  };
+
+  const scenarioComparison = useMemo(
+    () => scenario
+      ? comparePlanScenarios({ materias, progreso, slots, leftPlan: scenario.plan, rightPlan: plan })
+      : null,
+    [materias, plan, progreso, scenario, slots],
+  );
+
+  const handleRestoreScenario = () => {
+    restoreScenario();
+    setScenarioOpen(false);
+    setMoveFeedback({
+      tone: "info",
+      message: "Restauramos el escenario guardado. Podés deshacerlo con Deshacer.",
+    });
+  };
+
+  const handleDiscardScenario = () => {
+    clearScenario();
+    setScenarioOpen(false);
   };
 
   const toneStyles: Record<PlanFeedback["tone"], string> = {
@@ -186,7 +306,40 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
           <button type="button" onClick={undoRemove} className="inline-flex min-h-9 items-center gap-1.5 font-bold"><RotateCcw className="size-3.5" /> Deshacer</button>
         </div>
       ) : null}
-      <PlannerTerms />
+      {moveFeedback ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-xs ${
+            moveFeedback.tone === "warning"
+              ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800"
+              : "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800"
+          }`}
+        >
+          <span className="min-w-0 flex-1">{moveFeedback.message}</span>
+          <div className="flex shrink-0 items-center gap-1">
+            {canUndo ? (
+              <button
+                type="button"
+                onClick={() => { undoPlanChange(); setMoveFeedback(null); }}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 font-bold hover:bg-white/60 ${FOCUS}`}
+              >
+                <Undo2 className="size-3.5" aria-hidden="true" /> Deshacer
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setMoveFeedback(null)}
+              aria-label="Cerrar aviso de movimiento"
+              className={`grid size-8 place-items-center rounded-lg hover:bg-white/60 ${FOCUS}`}
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <PlannerTerms onDropCourse={requestMoveCourse} />
+      <AutoCommissionNotice />
 
       {planFeedback ? (
         <div
@@ -257,16 +410,16 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
               onClick={handleSuggest}
               disabled={suggestionBusy}
               title={suggestionBlockedReason}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100 dark:hover:border-blue-600 dark:hover:bg-blue-950"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:border-slate-200 disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100 dark:hover:border-blue-600 dark:hover:bg-blue-950"
             >
-              <Sparkles className="size-4" /> Armar plan sugerido
+              <Sparkles className="size-4" aria-hidden="true" /> Armar plan sugerido
             </button>
             <button
               type="button"
               onClick={onOpenSchedule}
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             >
-              <Clock3 className="size-4" /> Ver horario
+              <Clock3 className="size-4" aria-hidden="true" /> Ver horario
               {activeCourses.length > 0 ? (
                 <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
                   {selectedScheduleCount}/{activeCourses.length}
@@ -275,14 +428,33 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
             </button>
             <button
               type="button"
+              onClick={handleScenarioClick}
+              disabled={!hydrated || (!scenario && plannedIds.size === 0)}
+              title={!scenario && plannedIds.size === 0 ? "Agregá materias para guardar un escenario" : scenario ? "Comparar el escenario guardado con tu plan actual" : "Guardar tu plan actual para compararlo después"}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <GitCompareArrows className="size-4" aria-hidden="true" />
+              {scenario ? "Comparar escenario" : "Guardar escenario"}
+            </button>
+            <button
+              type="button"
               onClick={() => setAddOpen(true)}
               disabled={!hydrated}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Plus className="size-4" /> Agregar materia
+              <Plus className="size-4" aria-hidden="true" /> Agregar materia
             </button>
           </div>
         </div>
+
+        {activeCourses.length > 0 ? (
+          <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <CommissionAutoToggle />
+            <p className="text-[11px] leading-5 text-slate-500">
+              Recalculamos comisiones al agregar o quitar bloqueos, materias u horarios nuevos.
+            </p>
+          </div>
+        ) : null}
 
         {activeCredits > IDEAL_CREDITS ? <p className="mx-4 mt-4 rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 sm:mx-5">Carga alta: superaste la referencia de {IDEAL_CREDITS} créditos. Revisá cuántas horas podés dedicarle a este cuatrimestre.</p> : null}
 
@@ -296,11 +468,40 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                 disabled={scheduleLoading}
                 className="inline-flex min-h-9 items-center gap-1.5 font-bold disabled:opacity-50"
               >
-                <RefreshCw className="size-3.5" /> Reintentar
+                <RefreshCw className="size-3.5" aria-hidden="true" /> Reintentar
               </button>
             </div>
           ) : null}
           {error && !addOpen ? <p className="mb-3 rounded-xl bg-rose-50 p-3 text-xs leading-5 text-rose-700" role="alert">{error}</p> : null}
+          {activeCourses.length > 1 ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-500">
+                Arrastrá una materia hasta un cuatrimestre de arriba o usá “Mover a” para cambiarla de cuatrimestre.
+              </p>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={undoPlanChange}
+                  disabled={!canUndo}
+                  aria-label="Deshacer cambio en el plan"
+                  title="Deshacer"
+                  className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                >
+                  <Undo2 className="size-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={redoPlanChange}
+                  disabled={!canRedo}
+                  aria-label="Rehacer cambio en el plan"
+                  title="Rehacer"
+                  className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                >
+                  <Redo2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {activeCourses.length > 0 ? (
             <div className="grid gap-3 xl:grid-cols-2">
@@ -308,10 +509,25 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                 const readiness = eligibility[course.id];
                 const reviewSummary = foroReviews[course.id]?.summary;
                 return (
-                  <article key={`${activeSlotId}-${course.id}`} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <article
+                    key={`${activeSlotId}-${course.id}`}
+                    draggable={hydrated}
+                    onDragStart={(event) => handleDragStart(event, course.id)}
+                    onDragEnd={() => setDragCourseId(null)}
+                    data-dragging={dragCourseId === course.id ? "true" : undefined}
+                    data-testid={`planned-${course.id}`}
+                    className={`flex min-w-0 flex-col rounded-xl border border-slate-200 bg-slate-50 p-3 transition ${dragCourseId === course.id ? "opacity-60 ring-2 ring-blue-400" : ""}`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className="hidden cursor-grab items-center text-slate-400 sm:inline-flex"
+                            title="Arrastrá la materia a otro cuatrimestre"
+                            aria-hidden="true"
+                          >
+                            <GripVertical className="size-3.5" />
+                          </span>
                           <span className="font-mono text-[10px] font-semibold text-slate-500">{course.id}</span>
                           <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm">{course.creditos} cr</span>
                           {!readiness?.ready ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Revisar requisitos</span> : null}
@@ -344,7 +560,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           aria-label={`Ver reseñas de ${course.nombre} en Foro ITBA`}
                           title="Abrir reseñas en Foro ITBA"
                         >
-                          <ExternalLink className="size-3.5" />
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
                         </a>
                         <button
                           type="button"
@@ -353,7 +569,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           aria-label={`Ver detalle de ${course.nombre}`}
                           title="Ver detalle y reseñas"
                         >
-                          <Info className="size-3.5" />
+                          <Info className="size-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
@@ -362,7 +578,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           aria-label={`Quitar ${course.nombre} de ${activeSlot?.label}`}
                           title="Quitar del cuatrimestre"
                         >
-                          <Trash2 className="size-3.5" />
+                          <Trash2 className="size-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -378,7 +594,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                         <span className="sr-only">Mover {course.nombre} a otro cuatrimestre</span>
                         <select
                           value={activeSlotId}
-                          onChange={(event) => moveCourse(course.id, event.target.value)}
+                          onChange={(event) => requestMoveCourse(course.id, event.target.value)}
                           className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500"
                         >
                           <option value={activeSlotId} disabled>En {activeSlot?.shortLabel}</option>
@@ -402,23 +618,47 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                     type="button"
                     onClick={() => setAddOpen(true)}
                     disabled={!hydrated}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Plus className="size-4" /> Agregar materia
+                    <Plus className="size-4" aria-hidden="true" /> Agregar materia
                   </button>
                   <button
                     type="button"
                     onClick={handleSuggest}
                     disabled={suggestionBusy}
                     title={suggestionBlockedReason}
-                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100 dark:hover:border-blue-600 dark:hover:bg-blue-950"
+                    className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:border-slate-200 disabled:opacity-50 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-100 dark:hover:border-blue-600 dark:hover:bg-blue-950"
                   >
-                    <Sparkles className="size-4" /> Armar plan sugerido
+                    <Sparkles className="size-4" aria-hidden="true" /> Armar plan sugerido
                   </button>
                 </div>
               </div>
             </div>
           )}
+          {activeCourses.length === 1 ? (
+            <div className="mt-3 flex justify-end gap-1">
+              <button
+                type="button"
+                onClick={undoPlanChange}
+                disabled={!canUndo}
+                aria-label="Deshacer cambio en el plan"
+                title="Deshacer"
+                className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+              >
+                <Undo2 className="size-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={redoPlanChange}
+                disabled={!canRedo}
+                aria-label="Rehacer cambio en el plan"
+                title="Rehacer"
+                className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+              >
+                <Redo2 className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -441,15 +681,96 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
             </button>
           ) : null}
           <a href="https://ceitba.org.ar/scheduler/LN?plan=L20" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-            Horarios CEITBA <ExternalLink className="size-3" />
+            Horarios CEITBA <ExternalLink className="size-3" aria-hidden="true" />
           </a>
           <a href="https://foro-itba.vercel.app/carreras/licenciatura-en-negocios" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-700 hover:underline">
-            Reseñas Foro ITBA <ExternalLink className="size-3" />
+            Reseñas Foro ITBA <ExternalLink className="size-3" aria-hidden="true" />
           </a>
         </div>
       </div>
 
       <AddCourseModal open={addOpen} onClose={() => setAddOpen(false)} />
+
+      <Modal
+        open={pendingMove !== null}
+        onClose={() => setPendingMove(null)}
+        labelledBy="move-impact-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6"
+      >
+        {pendingMove ? (() => {
+          const { impact } = pendingMove;
+          const course = courseMap.get(pendingMove.courseId);
+          const fromLabel = impact.fromSlotId ? slotLabel(impact.fromSlotId) : "Sin cuatrimestre";
+          const target = slots.find((slot) => slot.id === impact.targetSlotId);
+          return (
+            <>
+              <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-800">
+                <AlertTriangle className="size-5" aria-hidden="true" />
+              </span>
+              <h2 id="move-impact-title" className="text-xl font-semibold tracking-tight">Mover con requisitos pendientes</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Vas a mover <strong className="font-semibold text-slate-900">{course?.nombre ?? impact.courseId}</strong> de {fromLabel} a <strong className="font-semibold text-slate-900">{target?.label ?? impact.targetSlotId}</strong>.
+              </p>
+              {impact.after && !impact.after.ready ? (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  <p className="font-semibold">La materia no cumple sus requisitos en ese cuatrimestre:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {impact.after.missingPrerequisites.map((id) => (
+                      <li key={id}>Falta la correlativa {courseName(id)}.</li>
+                    ))}
+                    {impact.after.missingCredits > 0 ? (
+                      <li>Necesita {impact.after.missingCredits} créditos aprobados más.</li>
+                    ) : null}
+                  </ul>
+                </div>
+              ) : null}
+              {impact.newlyBlocked.length > 0 ? (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  <p className="font-semibold">Estas materias del plan dejan de cumplir requisitos:</p>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                    {impact.newlyBlocked.map((item) => (
+                      <li key={item.courseId}>
+                        {courseName(item.courseId)}
+                        {item.missingPrerequisites.length > 0
+                          ? `: faltan ${item.missingPrerequisites.map((id) => courseName(id)).join(", ")}`
+                          : item.missingCredits > 0
+                            ? `: necesita ${item.missingCredits} créditos aprobados más`
+                            : ""}
+                        .
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {impact.unlocked.length > 0 ? (
+                <p className="mt-2 text-xs leading-5 text-emerald-700">
+                  También desbloquea {impact.unlocked.map((id) => courseName(id)).join(", ")}.
+                </p>
+              ) : null}
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                {impact.targetCredits} de {MAX_CREDITS} créditos en {target?.shortLabel}. Podés deshacer el cambio después.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setPendingMove(null)}
+                  className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => commitMove(impact)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <ArrowRight className="size-4" aria-hidden="true" /> Mover igual
+                </button>
+              </div>
+            </>
+          );
+        })() : null}
+      </Modal>
 
       <Modal
         open={pendingSuggestion !== null}
@@ -469,7 +790,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
             <p className="mt-2 text-sm leading-6 text-slate-600">
               {plannedIds.size === 1
                 ? "Reemplaza la materia que tenés planificada."
-                : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`} Las comisiones se conservan sólo para materias que quedan en el mismo cuatrimestre; tus bloqueos horarios no cambian. Podés deshacerlo después.
+                : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`} Las comisiones se conservan para materias que quedan en el mismo cuatrimestre y el ajuste automático asigna el resto; tus bloqueos horarios no cambian. Guardamos tu plan actual como escenario para comparar. Podés deshacerlo después.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <button
@@ -489,6 +810,139 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
               </button>
             </div>
           </>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={scenarioOpen && scenario !== null && scenarioComparison !== null}
+        onClose={() => setScenarioOpen(false)}
+        labelledBy="scenario-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-3xl p-0"
+      >
+        {scenario && scenarioComparison ? (
+          <div className="flex max-h-[85dvh] flex-col">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div>
+                <h2 id="scenario-title" className="text-xl font-semibold tracking-tight">Comparar escenarios</h2>
+                <p className="mt-1 text-xs text-slate-500">Escenario guardado contra tu plan actual.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setScenarioOpen(false)}
+                aria-label="Cerrar comparación de escenarios"
+                className={`grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 ${FOCUS}`}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([
+                  { key: "left", title: "Escenario guardado", side: scenarioComparison.left },
+                  { key: "right", title: "Plan actual", side: scenarioComparison.right },
+                ] as const).map(({ key, title, side }) => (
+                  <section
+                    key={key}
+                    aria-label={title}
+                    className={`rounded-xl border p-3 ${key === "right" ? "border-blue-200 bg-blue-50/60" : "border-slate-200 bg-slate-50"}`}
+                  >
+                    <h3 className="text-xs font-bold text-slate-700">{title}</h3>
+                    <p className="mt-1.5 text-sm font-semibold text-slate-950">
+                      {side.subjects} {side.subjects === 1 ? "materia" : "materias"} · {side.credits} cr
+                    </p>
+                    <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                      {side.terms} {side.terms === 1 ? "cuatrimestre" : "cuatrimestres"} · máximo {side.maxTermCredits} cr en un cuatrimestre
+                    </p>
+                    <p className={`mt-1 text-[11px] font-semibold leading-5 ${side.issues > 0 ? "text-amber-800" : "text-emerald-700"}`}>
+                      {side.issues === 0
+                        ? "Sin requisitos pendientes"
+                        : `${side.issues} ${side.issues === 1 ? "materia con requisitos por revisar" : "materias con requisitos por revisar"}`}
+                    </p>
+                  </section>
+                ))}
+              </div>
+
+              {scenarioComparison.same ? (
+                <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
+                  No hay diferencias entre el escenario guardado y tu plan actual. Moví materias o probá un plan sugerido para comparar.
+                </p>
+              ) : (
+                <section aria-labelledby="scenario-changes-title">
+                  <h3 id="scenario-changes-title" className="text-xs font-bold text-slate-700">Qué cambió</h3>
+                  <ul className="mt-2 space-y-1.5 text-xs leading-5 text-slate-700">
+                    {scenarioComparison.changes.map((change) => (
+                      <li key={`${change.kind}-${change.courseId}`} className="flex flex-wrap items-baseline gap-x-1.5">
+                        <span className="font-mono text-[10px] font-semibold text-slate-500">{change.courseId}</span>
+                        <span className="font-semibold text-slate-900">{courseName(change.courseId)}</span>
+                        {change.kind === "moved" ? (
+                          <span>
+                            : {slotShortLabel(change.fromSlotId ?? "")} <ArrowRight className="inline size-3" aria-hidden="true" /> {slotShortLabel(change.toSlotId ?? "")}
+                          </span>
+                        ) : change.kind === "added" ? (
+                          <span>: se agrega en {slotShortLabel(change.toSlotId ?? "")}</span>
+                        ) : (
+                          <span>: se quita de {slotShortLabel(change.fromSlotId ?? "")}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section aria-labelledby="scenario-load-title">
+                <h3 id="scenario-load-title" className="text-xs font-bold text-slate-700">Carga por cuatrimestre</h3>
+                <div className="mt-2 space-y-1.5">
+                  {scenarioComparison.slots
+                    .filter((row) => row.leftCredits > 0 || row.rightCredits > 0 || row.leftCourses.length > 0 || row.rightCourses.length > 0)
+                    .map((row) => {
+                      const delta = row.rightCredits - row.leftCredits;
+                      return (
+                        <div key={row.slotId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+                          <span className="font-semibold text-slate-700">{row.label}</span>
+                          <span className="font-mono tabular-nums text-slate-600">
+                            {row.leftCredits} cr <ArrowRight className="inline size-3" aria-hidden="true" /> {row.rightCredits} cr
+                            {delta !== 0 ? (
+                              <span className={`ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${delta > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700"}`}>
+                                {delta > 0 ? "+" : ""}{delta} cr
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              </section>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-5 py-3">
+              <button
+                type="button"
+                onClick={handleDiscardScenario}
+                className={`inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-slate-500 transition hover:text-rose-700 ${FOCUS}`}
+              >
+                Descartar escenario
+              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setScenarioOpen(false)}
+                  className={`min-h-10 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-950 ${FOCUS}`}
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRestoreScenario}
+                  disabled={scenarioComparison.same}
+                  title={scenarioComparison.same ? "El escenario guardado ya coincide con tu plan actual" : undefined}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" /> Restaurar escenario guardado
+                </button>
+              </div>
+            </div>
+          </div>
         ) : null}
       </Modal>
     </div>

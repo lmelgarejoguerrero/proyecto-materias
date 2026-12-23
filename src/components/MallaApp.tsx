@@ -340,13 +340,22 @@ export function MallaApp() {
               </h1>
             </div>
             {view === "avance" && !isFirstRun ? (
-              <button
-                type="button"
-                onClick={openSgaImport}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-950"
-              >
-                <ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={openSgaImport}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <ClipboardPaste className="size-4" aria-hidden="true" /> Importar desde SGA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => changeView("planificar")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-blue-700 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <CalendarRange className="size-4" aria-hidden="true" /> Armar cuatrimestre
+                </button>
+              </div>
             ) : null}
           </div>
           <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 lg:hidden">
@@ -385,7 +394,7 @@ export function MallaApp() {
                     </div>
                     <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-[-0.03em] tabular-nums">
                       {item.value}
-                      {item.suffix ? <span className="ml-1 text-sm font-medium text-slate-400">{item.suffix}</span> : null}
+                      {item.suffix ? <span className="ml-1 text-sm font-medium text-slate-500">{item.suffix}</span> : null}
                     </p>
                     <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{item.detail}</p>
                   </div>
@@ -394,7 +403,7 @@ export function MallaApp() {
             </section>
           ) : null}
 
-          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onSetEstados={setCourseStatuses} onPlan={() => changeView("planificar")} onImportSga={openSgaImport} onboarding={isFirstRun} />
+          {view === "avance" ? <DashboardView materias={materias} progreso={progreso} estadoVisualPorMateria={estadoVisualPorMateria} onOpenCourse={setSelectedCourseId} onSetEstados={setCourseStatuses} onImportSga={openSgaImport} onboarding={isFirstRun} />
             : view === "minors" ? <MinorsView key={`minors-${dataRevision}`} materias={materias} progreso={progreso} onOpenCourse={setSelectedCourseId} />
             : (
               <PlannerProvider key={`planner-${dataRevision}`} materias={materias} progreso={progreso}>
@@ -404,7 +413,7 @@ export function MallaApp() {
               </PlannerProvider>
             )}
           {courseCount("cursando") > 0 && view === "avance" ? <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4"><div><p className="text-sm font-semibold text-blue-800">¿Terminaste la cursada?</p><p className="mt-1 text-xs text-blue-700">Pasá tus {courseCount("cursando")} materias en curso a regulares.</p></div><button type="button" onClick={() => setConfirmation("regularize")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 text-xs font-semibold text-blue-700"><Check className="size-4" /> Cerrar cursada</button></div> : null}
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] leading-5 text-slate-400"><span>Mi carrera · Gestión de Negocios · Plan L20</span><span>Verificá la oferta y los requisitos de inscripción en el SGA.</span></footer>
+          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] leading-5 text-slate-500"><span>Mi carrera · Gestión de Negocios · Plan L20</span><span>Verificá la oferta y los requisitos de inscripción en el SGA.</span></footer>
         </main>
       </div>
 

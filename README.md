@@ -4,9 +4,10 @@ Tablero personal para organizar la Licenciatura en Gestión de Negocios: materia
 
 ## Qué permite hacer
 
-- **Mi avance:** consultar las 153 materias del catálogo, buscar con o sin tildes, filtrar por estado y alternar tarjetas/lista. El detalle permite cambiar estados, deshacer y navegar por las correlativas.
+- **Mi avance:** ver un resumen compacto de créditos aprobados, materias en curso, regulares y materias habilitadas, y consultar las 153 materias del catálogo con búsqueda, filtros por estado y vista de tarjetas o lista. El detalle permite cambiar estados, deshacer y navegar por las correlativas. El botón **Armar cuatrimestre** del encabezado lleva directo al planificador.
 - **Mis electivas:** comparar cuatro minors, conservar la selección al cambiar de línea y ver créditos aprobados, planificados, faltantes y excedentes. La selección sigue visible aunque una materia esté inactiva.
-- **Planificador:** organizar cuatrimestres actuales, futuros e históricos; proyectar requisitos; elegir comisiones; detectar cruces y consultar la semana o una agenda apta para teléfonos. **Armar plan sugerido** distribuye las materias pendientes en cuatrimestres según correlativas, créditos y la oferta publicada, con deshacer.
+- **Planificador:** organizar cuatrimestres actuales, futuros e históricos y proyectar requisitos. Las materias se mueven con el selector **Mover a** o arrastrándolas entre cuatrimestres; antes de mover se avisa si la materia queda sin correlativas o si otra materia del plan deja de cumplirlas. Hay deshacer/rehacer, un escenario guardado para comparar cargas y materias antes y después, y **Armar plan sugerido** distribuye las materias pendientes según correlativas, créditos y oferta publicada.
+- **Horario:** ver la semana o la agenda móvil, elegir comisiones, detectar cruces y bloquear horarios fijos. El **ajuste automático de comisiones** busca la mejor combinación compatible con bloqueos, cruces y tiempos de traslado entre sedes, y la recalcula al agregar o quitar bloqueos o materias. Se puede pausar por cuatrimestre; una comisión elegida a mano se prioriza mientras sea compatible.
 - **Mis datos:** descargar y restaurar copias JSON. La importación valida todos los apartados antes de escribir y ofrece un resumen para confirmar.
 - Tema claro/oscuro, navegación por teclado y diálogos con foco contenido y cierre con Escape.
 
@@ -23,11 +24,14 @@ Abrí http://localhost:3000. El catálogo y el seguimiento de progreso no necesi
 
 ```sh
 npm run check       # ESLint, TypeScript y pruebas de regresión
+npm run test:e2e    # Pruebas de navegador con Playwright + axe
 npm run build       # Compilación de producción
 npm start           # Ejecutar la compilación
 ```
 
 `next/font` descarga Geist durante la compilación, por lo que el build requiere acceso a Google Fonts.
+
+Las pruebas E2E usan el Chrome instalado en el sistema (`channel: "chrome"`), sin descargar navegadores. Si no hay un servidor en `http://localhost:3000`, Playwright levanta `npm run dev` automáticamente; para apuntar a otro servidor se puede definir `E2E_BASE_URL`. La oferta de horarios se sirve desde `e2e/fixtures/horarios.json`, por lo que las pruebas no dependen de la red. Cubren el plan sugerido, el ajuste automático de comisiones, los bloqueos, el movimiento de materias con aviso de correlativas, deshacer/rehacer, escenarios, el avance simplificado y accesibilidad WCAG AA con axe en escritorio, móvil y modo oscuro.
 
 ## Progreso y reglas
 
@@ -39,7 +43,9 @@ El estado de próxima habilitación supone regularizar las materias en curso. La
 
 El minor combina 27 créditos de la línea (la totalidad de sus materias) y 30 libres. Dentro de esos mismos 57 créditos se requieren 27 de Gestión y 30 de Tecnología; no son cuatro totales que se suman.
 
-El plan sugerido se arma desde el cuatrimestre actual y extiende la línea de tiempo si hace falta. Toma como máximo 24 créditos por cuatrimestre al elegir materias nuevas (hasta 30 si ya hay materias en curso), ubica las materias en curso en el primer cuatrimestre y respeta la oferta publicada disponible para cada período. Si hay un minor seleccionado, busca cubrir también sus 27 créditos y los 30 libres; las materias que no se pueden ubicar se informan con el motivo. Reemplazar la planificación conserva las comisiones de las materias que quedan en el mismo cuatrimestre y los bloqueos horarios, y puede deshacerse mientras no se edite el plan manualmente.
+El plan sugerido se arma desde el cuatrimestre actual y extiende la línea de tiempo si hace falta. Toma como máximo 24 créditos por cuatrimestre al elegir materias nuevas (hasta 30 si ya hay materias en curso), ubica las materias en curso en el primer cuatrimestre y respeta la oferta publicada disponible para cada período. Si hay un minor seleccionado, busca cubrir también sus 27 créditos y los 30 libres; las materias que no se pueden ubicar se informan con el motivo. Reemplazar la planificación conserva las comisiones de las materias que quedan en el mismo cuatrimestre y los bloqueos horarios, guarda el plan anterior como escenario para compararlo y puede deshacerse mientras no se edite el plan manualmente.
+
+El ajuste automático de comisiones está activo por defecto en cada cuatrimestre con materias planificadas. Busca la combinación que evita bloqueos, cruces y traslados imposibles entre sedes (SDF ↔ SDT/SDR: 30 minutos; SDT ↔ SDR: 10 minutos; misma sede o virtual: 0), y entre combinaciones válidas prioriza conservar las comisiones actuales —especialmente una elegida a mano—, usar menos días de clase y dejar menos huecos. Se recalcula al agregar o quitar materias, al modificar bloqueos y al aplicar el plan sugerido. Pausarlo, elegir una comisión vacía o seleccionar una comisión concreta queda guardado en la planificación y se incluye en las copias (versión 3).
 
 ## Guardado y copias
 
@@ -70,7 +76,8 @@ Los horarios sincrónicos virtuales participan en la detección de cruces. Las a
 - `src/lib/`: reglas académicas, persistencia, backups y transformación de horarios.
 - `src/data/`: plan, metadatos de minors y snapshot SGA.
 - `src/app/api/horarios/`: consulta y actualización de horarios.
-- `tests/`: pruebas de reglas, persistencia, restauración y planificación.
+- `tests/`: pruebas de reglas, persistencia, restauración, planificación y asignación de comisiones.
+- `e2e/`: pruebas Playwright de flujos de usuario y accesibilidad, con su fixture de horarios.
 - `extension/sga-horarios/`: extensión y pruebas de su parser.
 
-Las pruebas transpilan los módulos TypeScript en memoria utilizando la dependencia existente; no requieren navegador, base de datos ni credenciales.
+Las pruebas unitarias transpilan los módulos TypeScript en memoria utilizando la dependencia existente; no requieren navegador, base de datos ni credenciales. Las pruebas E2E usan Playwright con el Chrome del sistema y un fixture local de horarios.

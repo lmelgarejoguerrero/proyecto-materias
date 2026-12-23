@@ -30,7 +30,6 @@ interface DashboardViewProps {
   estadoVisualPorMateria: Record<string, EstadoVisualMateria>;
   onOpenCourse: (materiaId: string) => void;
   onSetEstados?: (materiaIds: string[], estado: EstadoMateria) => void;
-  onPlan?: () => void;
   onImportSga?: () => void;
   onboarding?: boolean;
 }
@@ -174,7 +173,6 @@ export function DashboardView({
   estadoVisualPorMateria,
   onOpenCourse,
   onSetEstados,
-  onPlan,
   onImportSga,
   onboarding = false,
 }: DashboardViewProps) {
@@ -193,16 +191,6 @@ export function DashboardView({
 
   const summary = useMemo(() => {
     const base = materias.filter((materia) => materia.grupo === "obligatoria");
-    const available = materias.filter((materia) => estadoVisualPorMateria[materia.id] === "puedo_cursar" && materia.estadoOferta !== "inactiva");
-    const following = new Map<string, number>();
-    for (const materia of materias) {
-      if ((progreso[materia.id] ?? "pendiente") !== "pendiente" || materia.estadoOferta === "inactiva") continue;
-      for (const id of materia.correlativas) following.set(id, (following.get(id) ?? 0) + 1);
-    }
-    const recommended = [...available].sort((a, b) => {
-      const basePriority = Number(b.grupo === "obligatoria") - Number(a.grupo === "obligatoria");
-      return basePriority || (following.get(b.id) ?? 0) - (following.get(a.id) ?? 0) || a.cuatrimestre - b.cuatrimestre || a.nombre.localeCompare(b.nombre, "es");
-    }).slice(0, 3);
     const byYear = new Map<number, { approved: number; total: number; credits: number; approvedCredits: number }>();
     for (const materia of base) {
       const year = Math.ceil(materia.cuatrimestre / 2);
@@ -215,17 +203,8 @@ export function DashboardView({
       }
       byYear.set(year, entry);
     }
-    return {
-      base,
-      available,
-      recommended,
-      following,
-      byYear,
-      approvedBase: base.filter((materia) => progreso[materia.id] === "aprobada").length,
-      studying: materias.filter((materia) => progreso[materia.id] === "cursando"),
-      regular: materias.filter((materia) => progreso[materia.id] === "regular"),
-    };
-  }, [materias, progreso, estadoVisualPorMateria]);
+    return { byYear };
+  }, [materias, progreso]);
 
   const filtered = useMemo(() => {
     const terms = normalizeSearch(search).trim().split(/\s+/).filter(Boolean);
@@ -321,16 +300,6 @@ export function DashboardView({
     setElectiveGroup("todas");
     setOnlyActive(false);
   };
-  const showState = (state: FilterState) => {
-    clearFilters();
-    setScope("todas");
-    setFilterState(state);
-    document.getElementById("course-catalog")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      block: "start",
-    });
-  };
-
   const scrollToCatalog = () => {
     document.getElementById("course-catalog")?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
@@ -387,58 +356,7 @@ export function DashboardView({
             </aside>
           </div>
         </section>
-      ) : (
-        <section aria-labelledby="available-title" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 id="available-title" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">
-                {summary.available.length > 0 ? "Podés cursar" : summary.approvedBase === summary.base.length ? "Materias base completas" : "Sin materias nuevas habilitadas"}
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                {summary.available.length > 0
-                  ? "Sugeridas según tus correlativas"
-                  : "Abrí una materia pendiente para ver qué te falta."}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {summary.available.length > summary.recommended.length ? (
-                <button
-                  type="button"
-                  onClick={() => showState("cursables")}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-[10px] px-3 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 ${FOCUS}`}
-                >
-                  Ver todas <ArrowRight aria-hidden="true" className="size-3.5" />
-                </button>
-              ) : null}
-              {onPlan ? (
-                <button
-                  type="button"
-                  onClick={onPlan}
-                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-[10px] bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 ${FOCUS}`}
-                >
-                  Armar cuatrimestre
-                </button>
-              ) : null}
-            </div>
-          </div>
-          {summary.recommended.length > 0 ? (
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
-              {summary.recommended.map((materia) => {
-                const following = summary.following.get(materia.id) ?? 0;
-                return (
-                  <button key={materia.id} type="button" onClick={() => onOpenCourse(materia.id)} className={`flex flex-col rounded-[10px] border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-blue-300 hover:bg-blue-50 ${FOCUS}`}>
-                    <span className="font-mono text-[11px] text-slate-500">{materia.id}</span>
-                    <p className="mt-1 text-sm font-semibold leading-snug text-slate-900">{materia.nombre}</p>
-                    <p className="mt-auto pt-2 text-[11px] text-slate-500">
-                      {following > 0 ? `Correlativa de ${following}` : `${materia.creditos} cr`}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </section>
-      )}
+      ) : null}
 
       <section id="course-catalog" aria-label="Materias" className="scroll-mt-28 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -479,7 +397,7 @@ export function DashboardView({
           <div role="group" aria-label="Contenido del tablero" className="flex flex-wrap gap-1 border-b border-slate-100 pb-3">
             {SCOPES.map(({ id, label }) => (
               <button key={id} type="button" onClick={() => setScope(id)} aria-pressed={scope === id} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition sm:px-4 ${FOCUS} ${scope === id ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-950"}`}>
-                {label}<span className="ml-2 text-[11px] font-medium tabular-nums opacity-75">{materias.filter((materia) => belongsToScope(materia, id)).length}</span>
+                {label}<span className="ml-2 text-[11px] font-medium tabular-nums">{materias.filter((materia) => belongsToScope(materia, id)).length}</span>
               </button>
             ))}
           </div>
@@ -614,7 +532,7 @@ export function DashboardView({
                 type="button"
                 onClick={applyBulkState}
                 disabled={selectedVisibleCount === 0 || !onSetEstados}
-                className={`inline-flex min-h-10 min-w-24 items-center justify-center rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-400 ${FOCUS}`}
+                className={`inline-flex min-h-10 min-w-24 items-center justify-center rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50 ${FOCUS}`}
               >
                 {selectedVisibleCount > 0 ? `Aplicar (${selectedVisibleCount})` : "Aplicar"}
               </button>

@@ -13,6 +13,7 @@
     "test": "node --test tests/*.test.mjs && npm run test:extension",
     "test:progress": "node --test tests/progress.test.mjs",
     "test:planner": "node --test tests/planner.test.mjs",
+    "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
@@ -25,6 +26,8 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

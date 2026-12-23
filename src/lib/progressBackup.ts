@@ -49,7 +49,7 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
   const planificador: Record<string, string[]> = {};
   const seen = new Set<string>();
   for (const [slotId, ids] of Object.entries(source)) {
-    if (["version", "slotActivoId", "comisiones", "bloqueos"].includes(slotId) && source === value) continue;
+    if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto"].includes(slotId) && source === value) continue;
     if (!/^(?:19|20|21)\d{2}-[12]$/.test(slotId)) throw new Error("El backup contiene un cuatrimestre inválido.");
     planificador[slotId] = validateCourseIds(ids, idsValidos).filter((id) => {
       if (seen.has(id)) return false;
@@ -100,12 +100,23 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
       });
     }
   }
+  let sinAuto: string[] | undefined;
+  if (value.sinAuto !== undefined) {
+    if (
+      !Array.isArray(value.sinAuto) ||
+      !value.sinAuto.every((slotId) => typeof slotId === "string" && /^(?:19|20|21)\d{2}-[12]$/.test(slotId))
+    ) {
+      throw new Error("El ajuste automático de horarios del backup no tiene un formato válido.");
+    }
+    sinAuto = [...new Set(value.sinAuto as string[])];
+  }
   return {
     version: 3,
     slotActivoId: value.slotActivoId,
     planificador,
     comisiones,
     ...(bloqueos !== undefined ? { bloqueos } : {}),
+    ...(sinAuto !== undefined ? { sinAuto } : {}),
   };
 }
 

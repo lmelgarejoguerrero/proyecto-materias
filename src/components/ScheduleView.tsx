@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Info, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { AddCourseModal } from "@/components/AddCourseModal";
+import { AutoCommissionNotice, CommissionAutoToggle } from "@/components/CommissionAutoControl";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
 import { MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
 import { PlannerSchedule } from "@/components/PlannerSchedule";
@@ -45,6 +46,7 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
       ) : null}
 
       <PlannerTerms />
+      <AutoCommissionNotice />
 
       <section className="min-w-0 overflow-hidden rounded-[14px] border border-slate-200 bg-white">
         <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
@@ -56,7 +58,7 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
             type="button"
             onClick={() => setAddOpen(true)}
             disabled={!hydrated}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 sm:self-auto ${FOCUS}`}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto ${FOCUS}`}
           >
             <Plus className="size-4" /> Agregar materia
           </button>
@@ -82,8 +84,14 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
           <section ref={commissionsRef} aria-labelledby="schedule-commissions-title" className="scroll-mt-24 border-t border-slate-200 p-4 sm:p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h3 id="schedule-commissions-title" className="text-sm font-semibold text-slate-900">Materias y comisiones</h3>
-              <p className="text-xs text-slate-500">Elegí la comisión de cada materia para actualizar tu semana.</p>
+              <p className="text-xs text-slate-500">Elegí la comisión de cada materia o dejá que el ajuste automático las acomode.</p>
             </div>
+            <div className="mt-2">
+              <CommissionAutoToggle />
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-slate-500">
+              Con el ajuste activo recalculamos las comisiones al agregar o quitar bloqueos, materias o horarios nuevos, evitando cruces, traslados imposibles y coincidencias con tus bloqueos.
+            </p>
             <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               {activeScheduleRows.map(({ course, offering, isReference }) => (
                 <article key={`${activeSlotId}-${course.id}`} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3">

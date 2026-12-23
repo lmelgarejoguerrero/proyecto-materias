@@ -97,7 +97,7 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
             />
           </label>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Filtrar materias disponibles">
+            <div role="group" className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" aria-label="Filtrar materias disponibles">
               <button type="button" onClick={() => setShowAll(false)} aria-pressed={!showAll} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${!showAll ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>
                 Cursables
               </button>
@@ -143,7 +143,7 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
                       onClick={() => moveCourse(materia.id, activeSlotId)}
                       disabled={!hydrated || exceedsCredits}
                       title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
-                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                      className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                       aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
                     >
                       <Plus className="size-4" />

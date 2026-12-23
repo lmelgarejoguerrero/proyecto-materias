@@ -29,10 +29,10 @@ export const MINOR_SIGLAS: Record<MinorTag, string> = {
 };
 
 export const MINOR_COLORES: Record<MinorTag, string> = {
-  "finanzas-cripto": "#b7791f",
+  "finanzas-cripto": "#9a5f12",
   "tecnologia-datos": "#1677a8",
   "innovacion-empresarial": "#7c5ac7",
-  "gestion-comercial": "#c45472",
+  "gestion-comercial": "#b8486a",
 };
 
 /** Créditos obligatorios del minor (todas sus materias) + electivas libres. */
