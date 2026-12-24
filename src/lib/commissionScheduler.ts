@@ -31,6 +31,8 @@ export interface SchedulerInput {
   priorityCourseId?: string;
   /** Si se indica, ignora `current` y busca la mejor combinación global. */
   forceBest?: boolean;
+  /** courseId → commissionId que no puede cambiarse; el resto se acomoda alrededor. */
+  pinned?: Record<string, string>;
 }
 
 export interface TermScheduleSuggestion {
@@ -253,6 +255,9 @@ function deviationFor(option: PreparedOption, current: Record<string, string>, p
  * 3. Menor cantidad de días con clases.
  * 4. Menos huecos libres entre clases.
  * 5. Evitar comisiones sin cupo.
+ *
+ * Las comisiones fijadas (`pinned`) se mantienen sí o sí, aunque generen cruces;
+ * el resto de las materias se acomoda alrededor de ellas.
  */
 export function suggestCommissions(input: SchedulerInput): TermScheduleSuggestion {
   const blocks = (input.blocks ?? []).filter((block) => DAY_INDEX.has(block.day));
@@ -302,7 +307,12 @@ export function suggestCommissions(input: SchedulerInput): TermScheduleSuggestio
       return;
     }
     const row = prepared[index];
-    for (const option of row.options) {
+    const pinnedId = input.pinned?.[row.courseId];
+    const pinnedOption = pinnedId
+      ? row.options.find((option) => option.commission.id === pinnedId)
+      : undefined;
+    const options = pinnedOption ? [pinnedOption] : row.options;
+    for (const option of options) {
       let pairCost = 0;
       for (let previous = 0; previous < index; previous += 1) {
         const selected = chosen[previous];

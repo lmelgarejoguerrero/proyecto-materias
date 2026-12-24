@@ -338,6 +338,104 @@ test("las electivas se eligen sin pasarse de los objetivos de créditos", () => 
   assertValidPlan({ courses, result });
 });
 
+test("respeta materias fijadas en su cuatrimestre y ubica sus correlativas después", () => {
+  const courses = [
+    course("A"),
+    course("B", { correlativas: ["A"] }),
+    course("C", { correlativas: ["B"] }),
+  ];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxTerms: 4, pinned: { B: "2027-2" },
+  });
+
+  assert.deepEqual(result.plan["2026-2"], ["A"]);
+  assert.equal(result.plan["2027-1"], undefined);
+  assert.deepEqual(result.plan["2027-2"], ["B"]);
+  assert.deepEqual(result.plan["2028-1"], ["C"]);
+  assert.equal(result.warnings.some((warning) => warning.includes("B")), false);
+  assertValidPlan({ courses, result });
+});
+
+test("mantiene una materia fijada aunque la oferta publicada no la liste y avisa si le faltan requisitos", () => {
+  const courses = [course("A"), course("B")];
+  const offerings = [
+    { ...offering("A", 2026, 2) },
+    { ...offering("B", 2027, 1) },
+  ];
+  const offered = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxTerms: 2, offerings, pinned: { B: "2026-2" },
+  });
+  assert.deepEqual(offered.plan["2026-2"].slice().sort(), ["A", "B"]);
+  assert.equal(offered.plan["2027-1"], undefined);
+  assertValidPlan({ courses, result: offered });
+
+  const dependent = [course("A"), course("B", { correlativas: ["A"] })];
+  const unmet = suggestion.armarPlanSugerido({
+    materias: dependent, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxTerms: 2, pinned: { B: "2026-2" },
+  });
+  assert.deepEqual(unmet.plan["2026-2"].slice().sort(), ["A", "B"]);
+  assert.ok(unmet.warnings.some((warning) =>
+    warning.includes("B quedó fijada en 2° cuatrimestre de 2026 con requisitos pendientes (faltan correlativas: A)."),
+  ));
+});
+
+test("conserva materias fijadas más allá del máximo de cuatrimestres y no completa cuatrimestres anteriores al inicio", () => {
+  const beyond = suggestion.armarPlanSugerido({
+    materias: [course("A"), course("B")], progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxTerms: 1, pinned: { B: "2027-2" },
+  });
+  assert.deepEqual(beyond.slotIds, ["2026-2", "2027-2"]);
+  assert.deepEqual(beyond.plan["2026-2"], ["A"]);
+  assert.deepEqual(beyond.plan["2027-2"], ["B"]);
+  assertValidPlan({ courses: [course("A"), course("B")], result: beyond });
+
+  const pastPin = suggestion.armarPlanSugerido({
+    materias: [course("A"), course("B"), course("C")],
+    progreso: { B: "cursando" },
+    slots: SLOTS,
+    startSlotId: "2026-2",
+    minor: null,
+    maxTerms: 4,
+    pinned: { A: "2026-1" },
+  });
+  assert.deepEqual(pastPin.plan["2026-1"], ["A"]);
+  assert.deepEqual(pastPin.plan["2026-2"], ["B", "C"]);
+});
+
+test("avisa y omite una materia fijada que haría superar el máximo de créditos", () => {
+  const courses = [course("A", { creditos: 12 }), course("B", { creditos: 12 })];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxCredits: 18, maxTerms: 1, pinned: { A: "2026-2", B: "2026-2" },
+  });
+  assert.deepEqual(result.plan["2026-2"], ["A"]);
+  const reason = "Está fijada en 2° cuatrimestre de 2026 y supera el máximo de 18 créditos.";
+  assert.deepEqual(result.unscheduled.find((item) => item.courseId === "B"), { courseId: "B", reason });
+  assert.ok(result.warnings.includes(`B: ${reason}`));
+  assertValidPlan({ courses, result, maxCredits: 18 });
+});
+
+test("ignora materias fijadas que ya están aprobadas o regulares", () => {
+  const courses = [course("A"), course("B"), course("C")];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses,
+    progreso: { A: "aprobada", B: "regular" },
+    slots: SLOTS,
+    startSlotId: "2026-2",
+    minor: null,
+    maxTerms: 4,
+    pinned: { A: "2026-2", B: "2027-1" },
+  });
+  assert.deepEqual(result.plan["2026-2"], ["C"]);
+  assert.equal(result.scheduledIds.includes("A"), false);
+  assert.equal(result.scheduledIds.includes("B"), false);
+  assert.equal(result.warnings.some((warning) => warning.includes("fijada")), false);
+  assertValidPlan({ courses, progreso: { A: "aprobada", B: "regular" }, result });
+});
+
 test("las materias ya aprobadas no se repiten y desbloquean correlativas desde el primer cuatrimestre", () => {
   const courses = [
     course("A"),

@@ -1,5 +1,7 @@
 "use client";
 
+import { Pin } from "lucide-react";
+
 import { usePlanner } from "@/components/PlannerProvider";
 import { sortCommissionsForDisplay } from "@/lib/commissionScheduler";
 import { formatCommission } from "@/lib/scheduleUtils";
@@ -31,6 +33,7 @@ export function CourseCommissionField({
 }: CourseCommissionFieldProps) {
   const {
     activeSlotId, commissionSelections, selectCommission, activeCommissionAnnotations, activeAutoEnabled,
+    pinnedCommissions, toggleCommissionPin,
   } = usePlanner();
   const storedCommission = commissionSelections[activeSlotId]?.[course.id] ?? "";
   const selectedCommission = offering?.commissions.some(
@@ -51,7 +54,9 @@ export function CourseCommissionField({
     : [];
   const hintId = `commission-hint-${course.id}`;
   const selectId = `commission-select-${course.id}`;
+  const pinned = pinnedCommissions.includes(course.id);
   const hasHint = Boolean(
+    pinned ||
     (storedCommission && !selectedCommission && !loading) ||
     issues.length > 0 ||
     (selectedAnnotation?.recommended && selectedAnnotation.conflictFree && activeAutoEnabled) ||
@@ -60,34 +65,58 @@ export function CourseCommissionField({
 
   return (
     <div className="block min-w-0">
-      <label htmlFor={selectId} className="sr-only">Comisión de {course.nombre}</label>
-      <select
-        id={selectId}
-        value={selectedCommission}
-        onChange={(event) => selectCommission(course.id, event.target.value)}
-        disabled={loading || !offering || offering.commissions.length === 0}
-        aria-describedby={hasHint ? hintId : undefined}
-        className={`h-10 w-full min-w-0 rounded-lg border bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900 dark:text-slate-200 ${
-          issues.length > 0 ? "border-amber-400" : "border-slate-200 dark:border-slate-700"
-        }`}
-      >
-        <option value="">
-          {loading
-            ? "Cargando horarios…"
-            : offering?.commissions.length
-              ? isReference
-                ? `Referencia ${offering.period}° ${offering.year} · elegir comisión`
-                : "Elegir comisión"
-              : "Horarios todavía no publicados"}
-        </option>
-        {commissions.map((commission) => (
-          <option key={commission.id} value={commission.id}>
-            {optionPrefix(annotations?.[commission.id], activeAutoEnabled)}
-            {formatCommission(commission)}
+      <div className="flex items-start gap-1.5">
+        <label htmlFor={selectId} className="sr-only">Comisión de {course.nombre}</label>
+        <select
+          id={selectId}
+          value={selectedCommission}
+          onChange={(event) => selectCommission(course.id, event.target.value)}
+          disabled={loading || !offering || offering.commissions.length === 0}
+          aria-describedby={hasHint ? hintId : undefined}
+          className={`h-10 min-w-0 flex-1 rounded-lg border bg-white px-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-900 dark:text-slate-200 ${
+            issues.length > 0 ? "border-amber-400" : "border-slate-200 dark:border-slate-700"
+          }`}
+        >
+          <option value="">
+            {loading
+              ? "Cargando horarios…"
+              : offering?.commissions.length
+                ? isReference
+                  ? `Referencia ${offering.period}° ${offering.year} · elegir comisión`
+                  : "Elegir comisión"
+                : "Horarios todavía no publicados"}
           </option>
-        ))}
-      </select>
+          {commissions.map((commission) => (
+            <option key={commission.id} value={commission.id}>
+              {optionPrefix(annotations?.[commission.id], activeAutoEnabled)}
+              {formatCommission(commission)}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => toggleCommissionPin(course.id)}
+          disabled={!selectedCommission || loading}
+          aria-pressed={pinned}
+          aria-label={pinned ? `Liberar comisión de ${course.nombre}` : `Fijar comisión de ${course.nombre}`}
+          title={pinned
+            ? "La comisión está fijada: el ajuste automático no la cambia. Tocá para liberarla."
+            : "Fijar esta comisión para que el ajuste automático no la cambie; las demás se adaptan."}
+          className={`grid size-10 shrink-0 place-items-center rounded-lg border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 ${
+            pinned
+              ? "border-blue-300 bg-blue-50 text-blue-700 hover:border-blue-400 dark:border-blue-700 dark:bg-blue-950/60 dark:text-blue-200"
+              : "border-slate-200 bg-white text-slate-500 hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:text-white"
+          }`}
+        >
+          <Pin className={`size-3.5 ${pinned ? "fill-current" : ""}`} aria-hidden="true" />
+        </button>
+      </div>
       <span id={hintId} className="block">
+        {pinned ? (
+          <span className="mt-1 block text-[10px] leading-4 font-semibold text-blue-700 dark:text-blue-300">
+            Comisión fija: el ajuste automático no la cambia.
+          </span>
+        ) : null}
         {storedCommission && !selectedCommission && !loading ? (
           <span className="mt-1 block text-[10px] leading-4 text-amber-700">
             La comisión guardada cambió o ya no está publicada. Elegí una de la oferta actual.

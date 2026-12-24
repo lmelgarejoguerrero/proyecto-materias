@@ -251,6 +251,35 @@ test("restoring a plan keeps time blocks and rejects invalid ones", () => {
   }
 });
 
+test("restoring a plan keeps pinned subjects and commissions and rejects malformed ones", () => {
+  const stored = planner.parsePlannerStorage(JSON.stringify({
+    version: 3,
+    slotActivoId: "2026-2",
+    planificador: { "2026-2": ["B", "C"] },
+    comisiones: { "2026-2": { B: "commission-1" } },
+    materiasFijas: ["B", "C", "B"],
+    comisionesFijas: ["B", "B"],
+  }));
+  assert.ok(stored);
+  assert.deepEqual(stored.pinnedCourses, ["B", "C"]);
+  assert.deepEqual(stored.pinnedCommissions, ["B"]);
+  const legacy = planner.parsePlannerStorage('{"2026-2":["B"],"materiasFijas":["B"],"comisionesFijas":["B"]}');
+  assert.deepEqual(legacy.plan, { "2026-2": ["B"] });
+  assert.deepEqual(legacy.pinnedCourses, ["B"]);
+  assert.deepEqual(legacy.pinnedCommissions, ["B"]);
+  const invalid = [
+    { materiasFijas: "B" },
+    { materiasFijas: ["B", 42] },
+    { materiasFijas: [""] },
+    { comisionesFijas: { B: true } },
+    { comisionesFijas: ["x".repeat(41)] },
+  ];
+  for (const pins of invalid) {
+    const raw = JSON.stringify({ planificador: { "2026-2": ["B"] }, ...pins });
+    assert.equal(planner.parsePlannerStorage(raw), null);
+  }
+});
+
 test("invalid stored plans remain distinguishable from an empty plan", () => {
   assert.deepEqual(planner.parsePlannerStorage(null), { plan: {}, commissions: {}, blocks: {} });
   for (const raw of ["", "broken json", "null", "[]", '{"planificador":null}', '{"planificador":{"2026-3":["A"]}}', '{"planificador":{"2026-2":"A"}}']) {

@@ -16,6 +16,10 @@ export interface PlannerStorage {
   blocks: Record<string, ScheduleBlock[]>;
   /** Cuatrimestres donde se pausó el ajuste automático de comisiones. */
   manualSlots?: string[];
+  /** Materias que el plan sugerido debe mantener en su cuatrimestre actual. */
+  pinnedCourses?: string[];
+  /** Materias cuya comisión elegida el ajuste automático no puede cambiar. */
+  pinnedCommissions?: string[];
 }
 
 export const PLANNER_DAYS = [
@@ -56,7 +60,7 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
     if (!isRecord(source)) return null;
     const plan: Record<string, string[]> = {};
     for (const [slotId, ids] of Object.entries(source)) {
-      if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto"].includes(slotId)) continue;
+      if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto", "materiasFijas", "comisionesFijas"].includes(slotId)) continue;
       if (!isPlannerSlotId(slotId) || !Array.isArray(ids) || !ids.every((id) => typeof id === "string")) return null;
       plan[slotId] = [...new Set(ids)];
     }
@@ -101,12 +105,25 @@ export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
       }
       manualSlots = [...new Set(parsed.sinAuto as string[])];
     }
+    const readCourseIds = (value: unknown): string[] | undefined | null => {
+      if (value === undefined) return undefined;
+      if (!Array.isArray(value) || !value.every((id) => typeof id === "string" && id.length > 0 && id.length <= 40)) {
+        return null;
+      }
+      return [...new Set(value as string[])];
+    };
+    const pinnedCourses = readCourseIds(parsed.materiasFijas);
+    if (pinnedCourses === null) return null;
+    const pinnedCommissions = readCourseIds(parsed.comisionesFijas);
+    if (pinnedCommissions === null) return null;
     return {
       active: typeof parsed.slotActivoId === "string" && isPlannerSlotId(parsed.slotActivoId) ? parsed.slotActivoId : undefined,
       plan,
       commissions,
       blocks,
       ...(manualSlots !== undefined ? { manualSlots } : {}),
+      ...(pinnedCourses !== undefined ? { pinnedCourses } : {}),
+      ...(pinnedCommissions !== undefined ? { pinnedCommissions } : {}),
     };
   } catch {
     return null;

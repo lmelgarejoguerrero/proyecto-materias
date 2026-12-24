@@ -6,7 +6,7 @@ import {
   OBJETIVO_PROYECTO_FINAL,
   OBJETIVO_TECNOLOGIA,
 } from "@/data/minorsMetadata";
-import { checkPlannerEligibility } from "@/lib/plannerUtils";
+import { checkPlannerEligibility, isPlannerSlotId } from "@/lib/plannerUtils";
 import type { PlannerSlot } from "@/lib/plannerUtils";
 import type { EstadoMateria, MateriaPlan, MinorTag, ProgresoMaterias } from "@/types/plan";
 import type { ScheduleOffering } from "@/types/schedule";
@@ -33,6 +33,8 @@ export interface ArmarPlanSugeridoInput {
   idealCredits?: number;
   maxCredits?: number;
   maxTerms?: number;
+  /** courseId → slotId de materias fijadas que deben quedarse en ese cuatrimestre. */
+  pinned?: Record<string, string>;
 }
 
 export interface PlanSugeridoUnscheduled {
@@ -269,7 +271,47 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
   const maxCredits = Math.max(0, input.maxCredits ?? DEFAULT_MAX_CREDITS);
   const idealCredits = Math.min(maxCredits, Math.max(0, input.idealCredits ?? DEFAULT_IDEAL_CREDITS));
   const courseMap = new Map(materias.map((course) => [course.id, course]));
-  const termSlots = buildTermSlots(slots, startSlotId, maxTerms);
+  const pinnedBySlot = new Map<string, string[]>();
+  const pinnedCourseIds = new Set<string>();
+  for (const [courseId, slotId] of Object.entries(input.pinned ?? {})) {
+    if (!courseMap.has(courseId) || !isPlannerSlotId(slotId)) continue;
+    const status = statusOf(progreso, courseId);
+    if (status === "aprobada" || status === "regular") continue;
+    pinnedCourseIds.add(courseId);
+    const list = pinnedBySlot.get(slotId) ?? [];
+    list.push(courseId);
+    pinnedBySlot.set(slotId, list);
+  }
+  for (const list of pinnedBySlot.values()) list.sort((left, right) => left.localeCompare(right));
+  const pinnedTermIds = [...pinnedBySlot.keys()].sort();
+  const lastPinnedTermId = pinnedTermIds.at(-1);
+  const firstPinnedTermId = pinnedTermIds[0];
+  const validStart = startSlotId && isPlannerSlotId(startSlotId) ? startSlotId : undefined;
+  const earliestStart = firstPinnedTermId && validStart
+    ? (firstPinnedTermId < validStart ? firstPinnedTermId : validStart)
+    : firstPinnedTermId ?? validStart;
+  const baseTerms = Math.max(1, maxTerms);
+  const termSlots = buildTermSlots(slots, earliestStart, baseTerms);
+  // Si hay materias fijadas antes del cuatrimestre de inicio, generamos además
+  // todos los cuatrimestres desde el inicio para no acortar el horizonte.
+  if (validStart) {
+    let startIndex = termSlots.findIndex((slot) => slot.id === validStart);
+    while (startIndex === -1 && termSlots.length < 400) {
+      termSlots.push(nextSlot(termSlots[termSlots.length - 1]));
+      startIndex = termSlots.findIndex((slot) => slot.id === validStart);
+    }
+    if (startIndex >= 0) {
+      while (termSlots.length - startIndex < baseTerms) {
+        termSlots.push(nextSlot(termSlots[termSlots.length - 1]));
+      }
+    }
+  }
+  while (lastPinnedTermId && termSlots[termSlots.length - 1].id < lastPinnedTermId) {
+    termSlots.push(nextSlot(termSlots[termSlots.length - 1]));
+  }
+  const lastPinnedTermIndex = lastPinnedTermId
+    ? termSlots.findIndex((slot) => slot.id === lastPinnedTermId)
+    : -1;
   const availabilityByTerm = publishedAvailability(offerings);
   const targets = targetsFor(minor);
 
@@ -312,6 +354,8 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
     );
 
   const plan: Record<string, string[]> = {};
+  const pinnedSkipped = new Map<string, string>();
+  const pinnedWarnings: string[] = [];
 
   for (let termIndex = 0; termIndex < termSlots.length; termIndex += 1) {
     const slot = termSlots[termIndex];
@@ -325,23 +369,52 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
       coverageIds.add(course.id);
     };
 
+    const creditsAtTermStart = approvedCredits();
+
+    // Las materias fijadas se quedan en su cuatrimestre aunque la oferta publicada
+    // o el objetivo de créditos sugieran otro lugar. Si no cumplen requisitos, se
+    // avisa pero se respeta la decisión manual.
+    for (const courseId of pinnedBySlot.get(slot.id) ?? []) {
+      const course = courseMap.get(courseId);
+      if (!course || scheduledIds.has(courseId)) continue;
+      if (termCredits + course.creditos > maxCredits) {
+        const reason = `Está fijada en ${slot.label} y supera el máximo de ${maxCredits} créditos.`;
+        pinnedSkipped.set(courseId, reason);
+        pinnedWarnings.push(`${course.nombre}: ${reason}`);
+        continue;
+      }
+      const check = checkPlannerEligibility(course, projectedProgress, creditsAtTermStart);
+      if (!check.ready) {
+        const missingNames = check.missingPrerequisites.map((id) => courseMap.get(id)?.nombre ?? id);
+        const details: string[] = [];
+        if (missingNames.length > 0) details.push(`faltan correlativas: ${missingNames.join(", ")}`);
+        if (check.missingCredits > 0) details.push(`necesita ${check.missingCredits} créditos aprobados más`);
+        pinnedWarnings.push(`${course.nombre} quedó fijada en ${slot.label} con requisitos pendientes (${details.join("; ")}).`);
+      }
+      addToTerm(course);
+    }
+
     // Las materias en curso se ubican en el cuatrimestre actual aunque la oferta publicada no las liste.
-    if (termIndex === 0) {
+    if (slot.id === (validStart ?? termSlots[0]?.id)) {
       const inProgress = materias
-        .filter((course) => statusOf(progreso, course.id) === "cursando" && !scheduledIds.has(course.id))
+        .filter((course) =>
+          statusOf(progreso, course.id) === "cursando" &&
+          !scheduledIds.has(course.id) &&
+          !pinnedCourseIds.has(course.id),
+        )
         .sort((left, right) => left.cuatrimestre - right.cuatrimestre || left.id.localeCompare(right.id));
       for (const course of inProgress) {
         if (termCredits + course.creditos <= maxCredits) addToTerm(course);
       }
     }
 
-    const creditsAtTermStart = approvedCredits();
-    while (true) {
+    const isBeforeStart = Boolean(validStart && slot.id < validStart);
+    while (!isBeforeStart) {
       const coverage = calculateCoverage(courseMap, coverageIds, minor);
       const candidates: Candidate[] = [];
 
       for (const course of requiredCourses) {
-        if (scheduledIds.has(course.id) || statusOf(progreso, course.id) === "cursando") continue;
+        if (scheduledIds.has(course.id) || pinnedCourseIds.has(course.id) || statusOf(progreso, course.id) === "cursando") continue;
         if (course.estadoOferta === "inactiva") continue;
         if (!isOfferedInTerm(course, slot, availabilityByTerm)) continue;
         if (!checkPlannerEligibility(course, projectedProgress, creditsAtTermStart).ready) continue;
@@ -349,7 +422,7 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
       }
 
       for (const course of electiveCourses) {
-        if (scheduledIds.has(course.id) || statusOf(progreso, course.id) !== "pendiente") continue;
+        if (scheduledIds.has(course.id) || pinnedCourseIds.has(course.id) || statusOf(progreso, course.id) !== "pendiente") continue;
         if (course.estadoOferta === "inactiva") continue;
         if (!isOfferedInTerm(course, slot, availabilityByTerm)) continue;
         if (!checkPlannerEligibility(course, projectedProgress, creditsAtTermStart).ready) continue;
@@ -375,7 +448,8 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
 
     const missingRequired = requiredCourses.some((course) => !scheduledIds.has(course.id));
     const deficits = activeDeficits(calculateCoverage(courseMap, coverageIds, minor), targets, minor);
-    if (!missingRequired && !hasDeficit(deficits)) break;
+    const hasPendingPinned = pinnedCourseIds.size > 0 && termIndex < lastPinnedTermIndex;
+    if (!missingRequired && !hasDeficit(deficits) && !hasPendingPinned) break;
   }
 
   const finalCredits = approvedCredits();
@@ -384,13 +458,15 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
     if (statusOf(progreso, course.id) !== "cursando" || scheduledIds.has(course.id)) continue;
     unscheduled.push({
       courseId: course.id,
-      reason: "Está en curso y no entra en el máximo de créditos del cuatrimestre actual.",
+      reason: pinnedSkipped.get(course.id) ?? "Está en curso y no entra en el máximo de créditos del cuatrimestre actual.",
     });
   }
   for (const course of requiredCourses) {
     if (scheduledIds.has(course.id) || statusOf(progreso, course.id) === "cursando") continue;
     let reason: string;
-    if (course.estadoOferta === "inactiva") {
+    if (pinnedSkipped.has(course.id)) {
+      reason = pinnedSkipped.get(course.id) as string;
+    } else if (course.estadoOferta === "inactiva") {
       reason = "Tiene oferta inactiva.";
     } else {
       const check = checkPlannerEligibility(course, projectedProgress, finalCredits);
@@ -408,7 +484,7 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
 
   const finalCoverage = calculateCoverage(courseMap, coverageIds, minor);
   const finalDeficits = activeDeficits(finalCoverage, targets, minor);
-  const warnings: string[] = [];
+  const warnings: string[] = [...pinnedWarnings];
   for (const bucket of activeBuckets(minor)) {
     const missing = finalDeficits[bucket] ?? 0;
     if (missing > 0) warnings.push(deficitWarning(bucket, missing, minor));

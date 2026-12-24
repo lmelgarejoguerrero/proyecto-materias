@@ -26,6 +26,8 @@ export interface StoredPlanner {
   comisiones: Record<string, Record<string, string>>;
   bloqueos?: Record<string, Array<{ id: string; day: string; from: string; to: string; label: string }>>;
   sinAuto?: string[];
+  materiasFijas?: string[];
+  comisionesFijas?: string[];
 }
 
 /** Sirve una oferta fija para que las pruebas no dependan de la red. */

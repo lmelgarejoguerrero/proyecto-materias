@@ -11,6 +11,7 @@ import {
   GitCompareArrows,
   GripVertical,
   Info,
+  Pin,
   Plus,
   Redo2,
   RefreshCw,
@@ -63,7 +64,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
     plan, offerings, canUndoApplyPlan, canUndo, canRedo, scenario, dragCourseId, scheduleLoading,
     scheduleError, storageError, error, lastRemoved, moveCourse, removeCourse, undoRemove, applyPlan,
     undoApplyPlan, retrySchedules, setError, undoPlanChange, redoPlanChange, saveScenario,
-    restoreScenario, clearScenario, setDragCourseId,
+    restoreScenario, clearScenario, setDragCourseId, pinnedCourses, toggleCoursePin,
   } = usePlanner();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedMinor, setSelectedMinor] = useState<MinorTag | null>(null);
@@ -105,16 +106,25 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
     ? "No pudimos leer la oferta publicada; ubicamos las materias sólo por correlativas y créditos."
     : null;
 
-  const buildSuggestion = () => armarPlanSugerido({
-    materias,
-    progreso,
-    slots,
-    startSlotId: currentSlotId,
-    minor: selectedMinor,
-    offerings,
-    idealCredits: IDEAL_CREDITS,
-    maxCredits: MAX_CREDITS,
-  });
+  const buildSuggestion = () => {
+    const pinned: Record<string, string> = {};
+    for (const slot of slots) {
+      for (const courseId of plan[slot.id] ?? []) {
+        if (pinnedCourses.includes(courseId)) pinned[courseId] = slot.id;
+      }
+    }
+    return armarPlanSugerido({
+      materias,
+      progreso,
+      slots,
+      startSlotId: currentSlotId,
+      minor: selectedMinor,
+      offerings,
+      idealCredits: IDEAL_CREDITS,
+      maxCredits: MAX_CREDITS,
+      pinned,
+    });
+  };
 
   const handleSuggest = () => {
     const suggestion = buildSuggestion();
@@ -147,6 +157,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
 
   const applySuggestion = (suggestion: PlanSugeridoResult) => {
     const savedPreviousAsScenario = !scenario && plannedIds.size > 0;
+    const keptPinnedCount = pinnedCourses.filter((id) => suggestion.scheduledIds.includes(id)).length;
     applyPlan(suggestion.plan);
     setPendingSuggestion(null);
     setMoveFeedback(null);
@@ -154,6 +165,9 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
       suggestion.minor
         ? `Minor: ${MINOR_LABELS[suggestion.minor]}.`
         : "Sin minor elegido: cubrimos los mínimos de Gestión y Tecnología.",
+      ...(keptPinnedCount > 0
+        ? [`${keptPinnedCount} ${keptPinnedCount === 1 ? "materia fijada se mantuvo" : "materias fijadas se mantuvieron"} en su cuatrimestre.`]
+        : []),
       ...(regularCount > 0
         ? [regularCount === 1
           ? "La materia regular no se planifica: ya tenés la cursada aprobada."
@@ -162,7 +176,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
       ...(suggestion.publishedTerms.length > 0
         ? [`Se respetó la oferta publicada de ${suggestion.publishedTerms.join(", ")}.`]
         : []),
-      "El ajuste automático asigna las comisiones según tus bloqueos, cruces y traslados; podés pausarlo o cambiarlas a mano.",
+      "El ajuste automático asigna las comisiones según tus bloqueos, cruces y traslados; respeta las comisiones fijadas y podés pausarlo o cambiarlas a mano.",
       ...(savedPreviousAsScenario
         ? ["Guardamos tu plan anterior como escenario para que puedas compararlo."]
         : []),
@@ -508,6 +522,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
               {activeScheduleRows.map(({ course, offering, isReference }) => {
                 const readiness = eligibility[course.id];
                 const reviewSummary = foroReviews[course.id]?.summary;
+                const pinned = pinnedCourses.includes(course.id);
                 return (
                   <article
                     key={`${activeSlotId}-${course.id}`}
@@ -530,6 +545,11 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           </span>
                           <span className="font-mono text-[10px] font-semibold text-slate-500">{course.id}</span>
                           <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm">{course.creditos} cr</span>
+                          {pinned ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-bold text-blue-700">
+                              <Pin className="size-2.5 fill-current" aria-hidden="true" /> Fija
+                            </span>
+                          ) : null}
                           {!readiness?.ready ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Revisar requisitos</span> : null}
                           {course.estadoOferta === "inactiva" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Oferta inactiva</span> : null}
                         </div>
@@ -552,6 +572,22 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                         ) : null}
                       </div>
                       <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => toggleCoursePin(course.id)}
+                          aria-pressed={pinned}
+                          aria-label={pinned ? `Liberar ${course.nombre}` : `Fijar ${course.nombre} en este cuatrimestre`}
+                          title={pinned
+                            ? "La materia está fijada en este cuatrimestre. Tocá para liberarla."
+                            : "Fijala en este cuatrimestre para que el plan sugerido no la mueva."}
+                          className={`grid size-8 place-items-center rounded-lg border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                            pinned
+                              ? "border-blue-300 bg-blue-50 text-blue-700 hover:border-blue-400"
+                              : "border-slate-200 bg-white text-slate-500 hover:border-slate-400 hover:text-slate-950"
+                          }`}
+                        >
+                          <Pin className={`size-3.5 ${pinned ? "fill-current" : ""}`} aria-hidden="true" />
+                        </button>
                         <a
                           href={foroItbaCourseUrl(course.id, course.nombre)}
                           target="_blank"
@@ -790,7 +826,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
             <p className="mt-2 text-sm leading-6 text-slate-600">
               {plannedIds.size === 1
                 ? "Reemplaza la materia que tenés planificada."
-                : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`} Las comisiones se conservan para materias que quedan en el mismo cuatrimestre y el ajuste automático asigna el resto; tus bloqueos horarios no cambian. Guardamos tu plan actual como escenario para comparar. Podés deshacerlo después.
+                : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`} Las materias fijadas se mantienen en su cuatrimestre y las comisiones fijadas no se cambian. Las comisiones se conservan para materias que quedan en el mismo cuatrimestre y el ajuste automático asigna el resto; tus bloqueos horarios no cambian. Guardamos tu plan actual como escenario para comparar. Podés deshacerlo después.
             </p>
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               <button

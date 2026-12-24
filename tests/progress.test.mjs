@@ -204,6 +204,52 @@ test("backup round-trip keeps planner time blocks", () => {
   assert.throws(() => parsearBackup(JSON.stringify({ storage: { [BACKUP_STORAGE_KEYS[3]]: invalidBlock } }), materias));
 });
 
+test("backup round-trip keeps pinned subjects, commissions and paused auto-adjust", () => {
+  const plannerValue = {
+    version: 3,
+    slotActivoId: "2026-2",
+    planificador: { "2026-2": ["B", "C"] },
+    comisiones: { "2026-2": { B: "commission-1" } },
+    bloqueos: { "2026-2": [{ id: "b1", day: "MONDAY", from: "09:00", to: "17:00", label: "Trabajo" }] },
+    sinAuto: ["2027-1"],
+    materiasFijas: ["B", "C"],
+    comisionesFijas: ["B"],
+  };
+  const storage = createStorage({
+    [BACKUP_STORAGE_KEYS[3]]: JSON.stringify(plannerValue),
+  });
+  const backup = parsearBackup(crearBackup(storage, "L20"), materias);
+  const restored = createStorage();
+  aplicarBackup(restored, backup);
+  assert.deepEqual(JSON.parse(restored.getItem(BACKUP_STORAGE_KEYS[3])), plannerValue);
+
+  const sanitized = parsearBackup(JSON.stringify({
+    storage: {
+      [BACKUP_STORAGE_KEYS[3]]: {
+        ...plannerValue,
+        materiasFijas: ["B", "C", "A"],
+        comisionesFijas: ["B", "C"],
+      },
+    },
+  }), materias);
+  const sanitizedPlanner = JSON.parse(
+    sanitized.entries.find(([key]) => key === BACKUP_STORAGE_KEYS[3])[1],
+  );
+  assert.deepEqual(sanitizedPlanner.materiasFijas, ["B", "C"]);
+  assert.deepEqual(sanitizedPlanner.comisionesFijas, ["B"]);
+
+  for (const invalidPins of [
+    { materiasFijas: "B" },
+    { materiasFijas: ["unknown"] },
+    { comisionesFijas: [123] },
+  ]) {
+    const invalid = { ...plannerValue, ...invalidPins, planificador: { "2026-2": ["B"] } };
+    assert.throws(() => parsearBackup(JSON.stringify({
+      storage: { [BACKUP_STORAGE_KEYS[3]]: invalid },
+    }), materias));
+  }
+});
+
 test("legacy backups with string storage dumps and appState remain importable", () => {
   const fromDump = parsearBackup(JSON.stringify({ storageDump: { [BACKUP_STORAGE_KEYS[0]]: '{"A":"regular"}' } }), materias);
   const fromState = parsearBackup(JSON.stringify({ version: 1, appState: { progreso: { A: "regular" }, planner: { "2026-2": ["B"] } } }), materias);

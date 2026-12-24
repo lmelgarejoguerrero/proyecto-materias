@@ -49,7 +49,7 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
   const planificador: Record<string, string[]> = {};
   const seen = new Set<string>();
   for (const [slotId, ids] of Object.entries(source)) {
-    if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto"].includes(slotId) && source === value) continue;
+    if (["version", "slotActivoId", "comisiones", "bloqueos", "sinAuto", "materiasFijas", "comisionesFijas"].includes(slotId) && source === value) continue;
     if (!/^(?:19|20|21)\d{2}-[12]$/.test(slotId)) throw new Error("El backup contiene un cuatrimestre inválido.");
     planificador[slotId] = validateCourseIds(ids, idsValidos).filter((id) => {
       if (seen.has(id)) return false;
@@ -110,6 +110,26 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
     }
     sinAuto = [...new Set(value.sinAuto as string[])];
   }
+  const readPins = (raw: unknown, message: string): string[] | undefined => {
+    if (raw === undefined) return undefined;
+    if (!Array.isArray(raw) || !raw.every((id) => typeof id === "string" && idsValidos.has(id))) {
+      throw new Error(message);
+    }
+    return [...new Set(raw as string[])];
+  };
+  const plannedIds = new Set(Object.values(planificador).flat());
+  const readMateriasFijas = readPins(
+    value.materiasFijas,
+    "Las materias fijadas del backup contienen una materia inválida.",
+  );
+  const materiasFijas = readMateriasFijas?.filter((id) => plannedIds.has(id));
+  const readComisionesFijas = readPins(
+    value.comisionesFijas,
+    "Las comisiones fijadas del backup contienen una materia inválida.",
+  );
+  const comisionesFijas = readComisionesFijas?.filter(
+    (id) => plannedIds.has(id) && Object.values(comisiones).some((selections) => id in selections),
+  );
   return {
     version: 3,
     slotActivoId: value.slotActivoId,
@@ -117,6 +137,8 @@ function validatePlanner(value: unknown, idsValidos: Set<string>) {
     comisiones,
     ...(bloqueos !== undefined ? { bloqueos } : {}),
     ...(sinAuto !== undefined ? { sinAuto } : {}),
+    ...(materiasFijas?.length ? { materiasFijas } : {}),
+    ...(comisionesFijas?.length ? { comisionesFijas } : {}),
   };
 }
 

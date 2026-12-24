@@ -35,6 +35,8 @@ export interface PlannerScenario {
   plan: Record<string, string[]>;
   commissions: Record<string, Record<string, string>>;
   manualSlots: string[];
+  pinnedCourses: string[];
+  pinnedCommissions: string[];
   slots: PlannerSlot[];
   savedAt: number;
 }
@@ -50,6 +52,8 @@ interface PlanSnapshot {
   commissions: Record<string, Record<string, string>>;
   blocks: Record<string, ScheduleBlock[]>;
   manualSlots: string[];
+  pinnedCourses: string[];
+  pinnedCommissions: string[];
   activeSlotId: string;
   slots: PlannerSlot[];
 }
@@ -96,6 +100,11 @@ interface PlannerContextValue {
   setSlotAuto: (slotId: string, enabled: boolean) => void;
   optimizeActiveCommissions: () => "changed" | "same" | "unavailable";
   dismissAutoNotice: () => void;
+  // Materias y comisiones fijadas
+  pinnedCourses: string[];
+  pinnedCommissions: string[];
+  toggleCoursePin: (courseId: string) => void;
+  toggleCommissionPin: (courseId: string) => void;
   // Historial, escenario y arrastre
   canUndo: boolean;
   canRedo: boolean;
@@ -187,6 +196,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
   >({});
   const [blocks, setBlocks] = useState<Record<string, ScheduleBlock[]>>({});
   const [manualSlots, setManualSlots] = useState<string[]>([]);
+  const [pinnedCourses, setPinnedCourses] = useState<string[]>([]);
+  const [pinnedCommissions, setPinnedCommissions] = useState<string[]>([]);
   const [activeSlotId, setActiveSlotId] = useState(slots[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -255,6 +266,14 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       setCommissionSelections(normalizedCommissions);
       setBlocks(normalizedBlocks);
       setManualSlots((stored.manualSlots ?? []).filter((slotId) => validSlots.has(slotId)));
+      const plannedCourseIds = new Set(Object.values(normalized).flat());
+      const withCommission = new Set(
+        Object.values(normalizedCommissions).flatMap((rows) => Object.keys(rows)),
+      );
+      setPinnedCourses((stored.pinnedCourses ?? []).filter((id) => plannedCourseIds.has(id)));
+      setPinnedCommissions(
+        (stored.pinnedCommissions ?? []).filter((id) => plannedCourseIds.has(id) && withCommission.has(id)),
+      );
       if (stored.active && validSlots.has(stored.active)) setActiveSlotId(stored.active);
       setHydrated(true);
     });
@@ -274,6 +293,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
           comisiones: commissionSelections,
           bloqueos: blocks,
           ...(manualSlots.length > 0 ? { sinAuto: manualSlots } : {}),
+          ...(pinnedCourses.length > 0 ? { materiasFijas: pinnedCourses } : {}),
+          ...(pinnedCommissions.length > 0 ? { comisionesFijas: pinnedCommissions } : {}),
         }),
       );
     } catch {
@@ -281,7 +302,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     }
     const frame = window.requestAnimationFrame(() => setStorageError(failure));
     return () => window.cancelAnimationFrame(frame);
-  }, [activeSlotId, blocks, commissionSelections, hasExplicitChanges, hydrated, manualSlots, plan]);
+  }, [activeSlotId, blocks, commissionSelections, hasExplicitChanges, hydrated, manualSlots, pinnedCommissions, pinnedCourses, plan]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -414,6 +435,19 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
   const activeCredits = creditsBySlot[activeSlotId] ?? 0;
   const activeBlocks = useMemo(() => blocks[activeSlotId] ?? [], [blocks, activeSlotId]);
   const activeAutoEnabled = !manualSlots.includes(activeSlotId);
+  const activePinnedMap = useMemo(() => {
+    const selected = commissionSelections[activeSlotId] ?? {};
+    const pinned: Record<string, string> = {};
+    for (const courseId of pinnedCommissions) {
+      const commissionId = selected[courseId];
+      if (!commissionId) continue;
+      const row = activeScheduleRows.find(({ course }) => course.id === courseId);
+      if (row?.offering?.commissions.some((commission) => commission.id === commissionId)) {
+        pinned[courseId] = commissionId;
+      }
+    }
+    return pinned;
+  }, [activeScheduleRows, activeSlotId, commissionSelections, pinnedCommissions]);
 
   const activeSuggestion = useMemo(
     () =>
@@ -421,8 +455,9 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
         rows: activeSchedulerRows,
         blocks: activeBlocks,
         current: commissionSelections[activeSlotId] ?? {},
+        pinned: activePinnedMap,
       }),
-    [activeSchedulerRows, activeBlocks, activeSlotId, commissionSelections],
+    [activeSchedulerRows, activeBlocks, activeSlotId, activePinnedMap, commissionSelections],
   );
   const activeCommissionAnnotations = useMemo(
     () =>
@@ -460,11 +495,20 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       });
       if (rows.every((row) => (row.offering?.commissions.length ?? 0) === 0)) continue;
       const currentForSlot = commissionSelections[slot.id] ?? {};
+      const pinnedForSlot: Record<string, string> = {};
+      for (const row of rows) {
+        if (!pinnedCommissions.includes(row.courseId)) continue;
+        const selected = currentForSlot[row.courseId];
+        if (selected && row.offering?.commissions.some((commission) => commission.id === selected)) {
+          pinnedForSlot[row.courseId] = selected;
+        }
+      }
       const result = suggestCommissions({
         rows,
         blocks: blocks[slot.id] ?? [],
         current: currentForSlot,
         priorityCourseId: priority?.slotId === slot.id ? priority.courseId : undefined,
+        pinned: pinnedForSlot,
       });
       const merged: Record<string, string> = {};
       let slotChanged = false;
@@ -492,8 +536,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       Object.entries(changedBySlot)[0];
     if (preferred) setAutoNotice({ slotId: preferred[0], courseIds: preferred[1] });
   }, [
-    activeSlotId, blocks, commissionSelections, courseMap, hydrated, manualSlots, offerings, plan,
-    scheduleLoading, slots,
+    activeSlotId, blocks, commissionSelections, courseMap, hydrated, manualSlots, offerings, pinnedCommissions,
+    plan, scheduleLoading, slots,
   ]);
 
   const captureSnapshot = (): PlanSnapshot => ({
@@ -501,6 +545,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     commissions: cloneCommissions(commissionSelections),
     blocks: cloneBlocks(blocks),
     manualSlots: [...manualSlots],
+    pinnedCourses: [...pinnedCourses],
+    pinnedCommissions: [...pinnedCommissions],
     activeSlotId,
     slots: cloneSlots(slots),
   });
@@ -511,6 +557,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setCommissionSelections(cloneCommissions(snapshot.commissions));
     setBlocks(cloneBlocks(snapshot.blocks));
     setManualSlots([...snapshot.manualSlots]);
+    setPinnedCourses([...snapshot.pinnedCourses]);
+    setPinnedCommissions([...snapshot.pinnedCommissions]);
     // Al deshacer un movimiento conservamos el cuatrimestre que estás mirando
     // mientras siga existiendo en el plan restaurado.
     if (snapshot.slots.some((slot) => slot.id === activeSlotId)) setActiveSlotId(activeSlotId);
@@ -633,6 +681,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setError(null);
     setAutoNotice(null);
     setDragCourseId(null);
+    // La materia conserva su fijación de cuatrimestre, pero la comisión se pierde al moverse.
+    setPinnedCommissions((current) => current.filter((id) => id !== courseId));
   };
 
   const removeCourse = (courseId: string, slotId: string) => {
@@ -641,6 +691,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setAutoNotice(null);
     setLastRemoved({ courseId, slotId, commissionId: commissionSelections[slotId]?.[courseId] });
     setPlan((current) => ({ ...current, [slotId]: (current[slotId] ?? []).filter((id) => id !== courseId) }));
+    setPinnedCourses((current) => current.filter((id) => id !== courseId));
+    setPinnedCommissions((current) => current.filter((id) => id !== courseId));
     setCommissionSelections((current) => {
       const updated = { ...current, [slotId]: { ...(current[slotId] ?? {}) } };
       delete updated[slotId][courseId];
@@ -673,6 +725,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
         plan: clonePlan(plan),
         commissions: cloneCommissions(commissionSelections),
         manualSlots: [...manualSlots],
+        pinnedCourses: [...pinnedCourses],
+        pinnedCommissions: [...pinnedCommissions],
         slots: cloneSlots(slots),
         savedAt: Date.now(),
       });
@@ -688,6 +742,12 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       if (Object.keys(rows).length > 0) nextCommissions[slotId] = rows;
     }
     const nextManualSlots = manualSlots.filter((slotId) => (normalized[slotId]?.length ?? 0) === 0);
+    const nextPinnedCourses = pinnedCourses.filter((courseId) => {
+      return Object.values(normalized).some((ids) => ids.includes(courseId));
+    });
+    const nextPinnedCommissions = pinnedCommissions.filter((courseId) => {
+      return Object.values(nextCommissions).some((rows) => Boolean(rows[courseId]));
+    });
 
     const nextSlots = restorePlannerSlots(slots, {
       plan: normalized,
@@ -701,6 +761,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setPlan(normalized);
     setCommissionSelections(nextCommissions);
     setManualSlots(nextManualSlots);
+    setPinnedCourses(nextPinnedCourses);
+    setPinnedCommissions(nextPinnedCommissions);
     if (firstWithCourses) setActiveSlotId(firstWithCourses);
     setHasExplicitChanges(true);
     setLastRemoved(null);
@@ -721,6 +783,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     if (!commissionId) {
       // Vaciar una comisión con ajuste automático activo pausa el ajuste en este cuatrimestre.
       setManualSlots((current) => current.includes(activeSlotId) ? current : [...current, activeSlotId]);
+      setPinnedCommissions((current) => current.filter((id) => id !== courseId));
       priorityRef.current = null;
     } else {
       priorityRef.current = { slotId: activeSlotId, courseId };
@@ -731,6 +794,35 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       else delete slotSelections[courseId];
       return { ...current, [activeSlotId]: slotSelections };
     });
+  };
+
+  const toggleCoursePin = (courseId: string) => {
+    if (!plannedIds.has(courseId)) return;
+    recordHistory();
+    setHasExplicitChanges(true);
+    setError(null);
+    setPinnedCourses((current) =>
+      current.includes(courseId) ? current.filter((id) => id !== courseId) : [...current, courseId],
+    );
+  };
+
+  const toggleCommissionPin = (courseId: string) => {
+    if (pinnedCommissions.includes(courseId)) {
+      recordHistory();
+      setHasExplicitChanges(true);
+      setError(null);
+      setAutoNotice(null);
+      setPinnedCommissions((current) => current.filter((id) => id !== courseId));
+      return;
+    }
+    const row = activeScheduleRows.find(({ course }) => course.id === courseId);
+    const selected = commissionSelections[activeSlotId]?.[courseId];
+    if (!selected || !row?.offering?.commissions.some((commission) => commission.id === selected)) return;
+    recordHistory();
+    setHasExplicitChanges(true);
+    setError(null);
+    setAutoNotice(null);
+    setPinnedCommissions((current) => (current.includes(courseId) ? current : [...current, courseId]));
   };
 
   const setSlotAuto = (slotId: string, enabled: boolean) => {
@@ -758,6 +850,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       blocks: activeBlocks,
       current: currentForSlot,
       forceBest: true,
+      pinned: activePinnedMap,
     });
     const merged: Record<string, string> = {};
     let changed = false;
@@ -788,6 +881,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
       plan: clonePlan(plan),
       commissions: cloneCommissions(commissionSelections),
       manualSlots: [...manualSlots],
+      pinnedCourses: [...pinnedCourses],
+      pinnedCommissions: [...pinnedCommissions],
       slots: cloneSlots(slots),
       savedAt: Date.now(),
     });
@@ -801,6 +896,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setPlan(clonePlan(scenario.plan));
     setCommissionSelections(cloneCommissions(scenario.commissions));
     setManualSlots([...scenario.manualSlots]);
+    setPinnedCourses([...scenario.pinnedCourses]);
+    setPinnedCommissions([...scenario.pinnedCommissions]);
     if (restoredSlots.some((slot) => slot.id === activeSlotId)) {
       // Conservamos el cuatrimestre activo.
     } else if (restoredSlots[0]) {
@@ -836,6 +933,10 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setSlotAuto,
     optimizeActiveCommissions,
     dismissAutoNotice: () => setAutoNotice(null),
+    pinnedCourses,
+    pinnedCommissions,
+    toggleCoursePin,
+    toggleCommissionPin,
     canUndo: past.length > 0,
     canRedo: future.length > 0,
     undoPlanChange,

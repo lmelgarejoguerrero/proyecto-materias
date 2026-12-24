@@ -187,6 +187,54 @@ test("ignora actividades asincrónicas al buscar cruces", () => {
   assert.equal(result.conflicts[0].kind, "overlap");
 });
 
+test("respeta una comisión fijada aunque haya una mejor opción o se pida la mejor combinación", () => {
+  const rows = [
+    row("X", [
+      commission("X1", [meeting("MONDAY", "09:00:00", "11:00:00"), meeting("TUESDAY", "09:00:00", "11:00:00")]),
+      commission("X2", [meeting("WEDNESDAY", "09:00:00", "11:00:00")]),
+    ]),
+    row("Y", [
+      commission("Y1", [meeting("MONDAY", "10:00:00", "12:00:00")]),
+      commission("Y2", [meeting("THURSDAY", "09:00:00", "11:00:00")]),
+    ]),
+  ];
+  const fresh = scheduler.suggestCommissions({ rows, forceBest: true });
+  assert.equal(fresh.selections.X, "X2");
+  assert.equal(rows[0].offering.commissions.length, 2);
+
+  for (const input of [
+    { rows, forceBest: true, pinned: { X: "X1" } },
+    { rows, current: { X: "X2", Y: "Y1" }, priorityCourseId: "X", pinned: { X: "X1" } },
+  ]) {
+    const result = scheduler.suggestCommissions(input);
+    assert.equal(result.selections.X, "X1");
+    assert.equal(result.selections.Y, "Y2");
+    assert.equal(result.conflicts.length, 0);
+    assert.equal(result.metrics.conflictFree, true);
+  }
+});
+
+test("mantiene una comisión fijada aunque choque con un bloqueo o no exista en la oferta", () => {
+  const rows = [
+    row("A", [
+      commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00"), meeting("THURSDAY", "09:00:00", "11:00:00")]),
+      commission("A2", [meeting("TUESDAY", "09:00:00", "11:00:00")]),
+    ]),
+  ];
+  const blocked = scheduler.suggestCommissions({
+    rows,
+    blocks: [block("MONDAY", "08:00", "12:00")],
+    forceBest: true,
+    pinned: { A: "A1" },
+  });
+  assert.equal(blocked.selections.A, "A1");
+  assert.ok(blocked.blockOverlaps.length > 0);
+  assert.equal(blocked.metrics.conflictFree, false);
+
+  const unknownPin = scheduler.suggestCommissions({ rows, forceBest: true, pinned: { A: "missing" } });
+  assert.equal(unknownPin.selections.A, "A2");
+});
+
 test("anota y ordena las opciones según bloqueos, cruces y sugerencia", () => {
   const rows = [
     row("A", [commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDR")])]),

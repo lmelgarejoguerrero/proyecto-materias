@@ -60,7 +60,7 @@ export function CommissionAutoToggle() {
                   : "No hay comisiones para optimizar en este cuatrimestre.",
             );
           }}
-          title="Descarta tus elecciones actuales y busca la mejor combinación posible para este cuatrimestre."
+          title="Descarta tus elecciones actuales (salvo las comisiones fijadas) y busca la mejor combinación posible para este cuatrimestre."
           className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 ${FOCUS}`}
         >
           <WandSparkles className="size-3.5" aria-hidden="true" /> Buscar mejor combinación
