@@ -28,6 +28,7 @@ export function CommissionAutoToggle() {
         type="button"
         role="switch"
         aria-checked={activeAutoEnabled}
+        aria-label="Ajuste automático"
         onClick={() => setSlotAuto(activeSlot.id, !activeAutoEnabled)}
         title={activeAutoEnabled
           ? "Las comisiones se recalculan solas al agregar o quitar bloqueos y materias. Podés elegir una comisión a mano y se respeta si no genera cruces."
@@ -97,7 +98,7 @@ export function AutoCommissionNotice() {
         type="button"
         onClick={dismissAutoNotice}
         aria-label="Cerrar aviso de ajuste automático"
-        className={`grid size-7 shrink-0 place-items-center rounded-lg transition hover:bg-white/70 ${FOCUS}`}
+        className={`grid size-9 shrink-0 place-items-center rounded-lg transition hover:bg-white/70 ${FOCUS}`}
       >
         <X className="size-3.5" aria-hidden="true" />
       </button>

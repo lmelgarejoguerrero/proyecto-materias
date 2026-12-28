@@ -54,8 +54,11 @@ export function MallaApp() {
   const [pendingBackup, setPendingBackup] = useState<{ data: BackupValidado; name: string } | null>(null);
   const [sgaImport, setSgaImport] = useState<{ open: boolean; clipboard: Promise<string | null> | null }>({ open: false, clipboard: null });
   const [dataRevision, setDataRevision] = useState(0);
+  const [darkTheme, setDarkTheme] = useState(false);
+  const [noticePaused, setNoticePaused] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDetailsElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const {
     progreso, estadoVisualPorMateria, materiasHabilitadas, creditosAprobados, creditosCursando,
     actualizarEstadosMasivos, aprobarCursadas, resetearProgreso, reemplazarProgreso,
@@ -70,10 +73,17 @@ export function MallaApp() {
   }, []);
 
   useEffect(() => {
-    if (!notice || notice.error) return;
+    const frame = window.requestAnimationFrame(() => {
+      setDarkTheme(document.documentElement.classList.contains("dark"));
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!notice || notice.error || noticePaused) return;
     const timeout = window.setTimeout(() => setNotice(null), 12_000);
     return () => window.clearTimeout(timeout);
-  }, [notice]);
+  }, [notice, noticePaused]);
 
   useEffect(() => {
     const closeMenu = (event: MouseEvent | KeyboardEvent) => {
@@ -89,7 +99,10 @@ export function MallaApp() {
   const changeView = useCallback((next: View) => {
     window.location.hash = next === "avance" ? "" : next;
     setView(next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    // Move keyboard and screen-reader focus to the new view after navigation.
+    window.requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }));
   }, []);
   const closeCourse = useCallback(() => setSelectedCourseId(null), []);
   const closeMenu = () => { if (menuRef.current) menuRef.current.open = false; };
@@ -221,6 +234,7 @@ export function MallaApp() {
     const dark = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", dark);
     document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    setDarkTheme(dark);
     try { window.localStorage.setItem("malla-curricular:theme:v1", dark ? "dark" : "light"); } catch { /* The theme still works for this session. */ }
   };
 
@@ -229,17 +243,20 @@ export function MallaApp() {
       {VIEWS.map((item) => {
         const Icon = item.icon;
         const active = view === item.id;
+        const activeTone = mobile
+          ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)]"
+          : "bg-[var(--color-accent)] text-[var(--color-accent-ink)]";
         return (
           <button
             key={item.id}
             type="button"
             onClick={() => changeView(item.id)}
             aria-current={active ? "page" : undefined}
-            className={`flex w-full rounded-[10px] transition-[background-color,color,transform] duration-150 ${mobile ? "min-h-14 flex-col items-center justify-center gap-1 px-1 text-center" : "min-h-11 items-center gap-3 px-3 text-left"} ${active ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
+            className={`flex w-full rounded-[10px] transition-[background-color,color,transform] duration-150 ${mobile ? "min-h-14 flex-col items-center justify-center gap-1 px-1 text-center" : "min-h-11 items-center gap-3 px-3 text-left"} ${active ? activeTone : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}
           >
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <Icon className={`${mobile ? "size-5" : "size-4"} shrink-0`} aria-hidden="true" />
             <span className="min-w-0">
-              <span className={`block font-medium ${mobile ? "text-[11px] leading-tight" : "text-sm"}`}>{item.label}</span>
+              <span className={`block ${mobile ? "text-[11px] font-semibold leading-tight" : "text-sm font-medium"}`}>{item.label}</span>
               {!mobile ? <span className={`mt-0.5 block text-xs ${active ? "text-[var(--color-accent-ink)] opacity-80" : "text-slate-500"}`}>{item.description}</span> : null}
             </span>
           </button>
@@ -259,7 +276,10 @@ export function MallaApp() {
               <span className="block font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.03em]">
                 Mi carrera<span className="text-[var(--color-accent)]">.</span>
               </span>
-              <span className="block truncate text-xs text-slate-500">Gestión de Negocios, plan L20</span>
+              <span className="block truncate text-xs text-slate-500">
+                <span className="sm:hidden">Plan L20</span>
+                <span className="hidden sm:inline">Gestión de Negocios, plan L20</span>
+              </span>
             </span>
           </button>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -269,11 +289,18 @@ export function MallaApp() {
             >
               {storageError ? "Sin guardar en este dispositivo" : storageSincronizado ? "Guardado en este dispositivo" : "Cargando progreso…"}
             </span>
-            <button type="button" onClick={toggleTheme} aria-label="Cambiar entre modo claro y oscuro" title="Cambiar tema" className="grid size-10 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 hover:border-slate-400">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Modo oscuro"
+              aria-pressed={darkTheme}
+              title={darkTheme ? "Activar modo claro" : "Activar modo oscuro"}
+              className="grid size-11 shrink-0 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 sm:size-10"
+            >
               <Moon className="size-4 dark:hidden" aria-hidden="true" /><Sun className="hidden size-4 dark:block" aria-hidden="true" />
             </button>
             <details ref={menuRef} className="group relative">
-              <summary className="flex min-h-10 list-none items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-400">
+              <summary className="flex min-h-11 list-none items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-400 sm:min-h-10">
                 <span className="sm:hidden">Datos</span><span className="hidden sm:inline">Mis datos</span>
                 <ChevronDown className="size-3.5 transition group-open:rotate-180" aria-hidden="true" />
               </summary>
@@ -289,7 +316,6 @@ export function MallaApp() {
             <input ref={importRef} type="file" accept="application/json,.json" aria-label="Seleccionar copia de seguridad" className="hidden" onChange={importData} />
           </div>
         </div>
-        <div className="border-t border-slate-100 px-3 py-2 lg:hidden">{navigation(true)}</div>
       </header>
 
       <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
@@ -331,7 +357,7 @@ export function MallaApp() {
           </div>
         </aside>
 
-        <main id="main-content" tabIndex={-1} className="min-w-0 px-4 py-6 pb-24 outline-none sm:px-6 sm:py-8 lg:px-8 lg:py-8">
+        <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-6 outline-none sm:px-6 sm:pt-8 lg:px-8 lg:pb-24 lg:pt-8">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="mb-1 text-xs text-slate-500">Plan {plan.plan}</p>
@@ -417,7 +443,28 @@ export function MallaApp() {
         </main>
       </div>
 
-      {notice ? <div role={notice.error ? "alert" : "status"} className={`fixed bottom-5 left-4 right-4 z-[70] flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-xl sm:left-auto sm:max-w-lg ${notice.error ? "border-rose-200" : "border-slate-200"}`}><span className={notice.error ? "text-rose-700" : "text-emerald-700"}>{notice.error ? <AlertCircle className="size-5" /> : <CheckCircle2 className="size-5" />}</span><p className="flex-1 text-sm text-slate-700">{notice.message}</p>{notice.previous ? <button type="button" onClick={undo} className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-700">Deshacer</button> : null}<button type="button" aria-label="Cerrar aviso" onClick={() => setNotice(null)} className="grid size-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X className="size-4" /></button></div> : null}
+      {/* Mobile navigation lives at the bottom for thumb reach and frees vertical space. */}
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/90 pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-lift)] backdrop-blur-md lg:hidden">
+        <div className="mx-auto max-w-lg px-3 py-1.5">{navigation(true)}</div>
+      </div>
+
+      {notice ? (
+        <div
+          role={notice.error ? "alert" : "status"}
+          onMouseEnter={() => setNoticePaused(true)}
+          onMouseLeave={() => setNoticePaused(false)}
+          onFocus={() => setNoticePaused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setNoticePaused(false);
+          }}
+          className={`fixed bottom-24 left-4 right-4 z-[70] flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-xl sm:left-auto sm:max-w-lg lg:bottom-5 ${notice.error ? "border-rose-200" : "border-slate-200"}`}
+        >
+          <span className={notice.error ? "text-rose-700" : "text-emerald-700"}>{notice.error ? <AlertCircle className="size-5" aria-hidden="true" /> : <CheckCircle2 className="size-5" aria-hidden="true" />}</span>
+          <p className="flex-1 text-sm text-slate-700">{notice.message}</p>
+          {notice.previous ? <button type="button" onClick={undo} className="min-h-10 rounded-lg px-2 text-xs font-semibold text-blue-700">Deshacer</button> : null}
+          <button type="button" aria-label="Cerrar aviso" onClick={() => setNotice(null)} className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"><X className="size-4" aria-hidden="true" /></button>
+        </div>
+      ) : null}
       <CourseDrawer materia={selectedCourse} materias={materias} progreso={progreso} habilitada={selectedCourse ? materiasHabilitadas[selectedCourse.id] ?? false : false} onClose={closeCourse} onSetEstado={setCourseStatus} onOpenCourse={setSelectedCourseId} onUndo={notice?.previous && notice.courseId === selectedCourseId ? undo : undefined} />
       {sgaImport.open ? (
         <SgaImportModal

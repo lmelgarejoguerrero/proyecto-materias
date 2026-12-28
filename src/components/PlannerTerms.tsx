@@ -78,11 +78,11 @@ export function PlannerTerms({ onDropCourse }: PlannerTermsProps) {
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className={`whitespace-nowrap text-xs font-bold ${active || over || droppable ? "text-blue-700" : "text-slate-900"}`}>{slot.shortLabel}</span>
-                  <span className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${high ? "bg-amber-100 text-amber-800" : active || over || droppable ? "bg-white text-blue-700" : "bg-slate-100 text-slate-600"}`}>
+                  <span className={`shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${high ? "bg-amber-100 text-amber-800" : active || over || droppable ? "bg-white text-blue-700" : "bg-slate-100 text-slate-600"}`}>
                     {credits} cr
                   </span>
                 </span>
-                <span className={`mt-0.5 text-[10px] ${active || over || droppable ? "text-blue-700" : "text-slate-500"}`}>
+                <span className={`mt-0.5 text-[11px] ${active || over || droppable ? "text-blue-700" : "text-slate-500"}`}>
                   {over ? "Soltar acá" : count === 0 ? "Vacío" : `${count} ${count === 1 ? "materia" : "materias"}`}
                 </span>
               </button>

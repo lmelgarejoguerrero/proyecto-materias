@@ -96,7 +96,7 @@ test.describe("Planificador flexible", () => {
     await page.goto("/#planificar");
     await expect(page.getByTestId("planned-71.20")).toBeVisible();
 
-    await page.getByTestId("planned-71.20").locator("h4").dragTo(page.getByTestId("term-2027-1"));
+    await page.getByTestId("planned-71.20").locator("h3").dragTo(page.getByTestId("term-2027-1"));
 
     const feedback = page.getByRole("status").filter({ hasText: "Movimos Informatica General" });
     await expect(feedback).toContainText("1° cuatrimestre de 2027");

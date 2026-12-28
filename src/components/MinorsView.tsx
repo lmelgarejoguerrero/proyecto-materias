@@ -110,7 +110,7 @@ function ElectiveRow({
           disabled={forced}
           onChange={() => onToggle(materia.id)}
           aria-label={forced ? `${materia.nombre}, incluida por tu progreso: ${status}` : `${checked ? "Quitar" : "Agregar"} ${materia.nombre} ${checked ? "del" : "al"} plan de minor`}
-          className={`size-4 accent-blue-600 disabled:opacity-60 ${FOCUS}`}
+          className={`size-5 accent-blue-600 disabled:opacity-60 ${FOCUS}`}
         />
       </label>
       <div className="min-w-0 flex-1 py-1">
@@ -275,7 +275,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       <section aria-labelledby="minor-choice">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 id="minor-choice" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Elegí tu minor</h3>
+            <h2 id="minor-choice" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Elegí tu minor</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
               {OBJETIVO_MINOR} cr del minor + {OBJETIVO_LIBRES} cr libres ({OBJETIVO_GESTION} Gestión / {OBJETIVO_TECNOLOGIA} Tecnología).
             </p>
@@ -309,7 +309,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
 
       {selectedMinor && summary ? (
         <section aria-labelledby="minor-structure">
-          <h3 id="minor-structure" className="mb-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Balance</h3>
+          <h2 id="minor-structure" className="mb-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Balance</h2>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
             <ProgressItem label={`Minor · ${MINOR_LABELS[selectedMinor]}`} value={summary.minor} approved={summary.minorApproved} target={OBJETIVO_MINOR} color={MINOR_COLORES[selectedMinor]} />
             <ProgressItem label="Electivas libres" value={summary.libres} approved={summary.libresApproved} target={OBJETIVO_LIBRES} color="#64748b" />
@@ -331,7 +331,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       {effectiveIds.size > 0 ? (
         <section aria-labelledby="minor-selection" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h3 id="minor-selection" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h3>
+            <h2 id="minor-selection" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Selección <span className="ml-2 text-sm font-normal tabular-nums text-slate-500">{effectiveIds.size}</span></h2>
             <span className="text-xs text-slate-500">Con progreso se agregan solas; para sacarlas, cambiá el estado.</span>
           </div>
           <div className="grid gap-2 lg:grid-cols-2">
@@ -350,14 +350,14 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
       {selectedMinor ? (
         <section aria-labelledby="minor-catalog" className="rounded-[14px] border border-slate-200 bg-white p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <h3 id="minor-catalog" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Electivas</h3>
-            <label className="relative lg:w-72"><span className="sr-only">Buscar electiva por nombre o código</span><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
+            <h2 id="minor-catalog" className="font-[family-name:var(--font-display)] text-lg font-bold tracking-[-0.02em] text-slate-950">Electivas</h2>
+            <label className="relative lg:w-72"><span className="sr-only">Buscar electiva por nombre o código</span><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" autoComplete="off" enterKeyHint="search" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" /></label>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div role="group" aria-label="Tipo de electivas" className="inline-flex rounded-xl bg-slate-100 p-1">
               {(["minor", "libres"] as const).map((item) => <button key={item} type="button" onClick={() => setMode(item)} aria-pressed={mode === item} className={`min-h-10 rounded-lg px-3 text-xs font-semibold transition ${FOCUS} ${mode === item ? "bg-white text-slate-950 shadow-sm" : "text-slate-600"}`}>{item === "minor" ? "Para el minor" : "Electivas libres"}</button>)}
             </div>
-            <label className="inline-flex min-h-10 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className={`size-4 accent-blue-600 ${FOCUS}`} />Ocultar oferta inactiva</label>
+            <label className="inline-flex min-h-10 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={onlyActive} onChange={(event) => setOnlyActive(event.target.checked)} className={`size-5 accent-blue-600 ${FOCUS}`} />Ocultar oferta inactiva</label>
           </div>
           <div className="my-3 flex flex-wrap items-center justify-between gap-2">
             <p role="status" aria-live="polite" className="text-xs text-slate-500"><span className="font-semibold text-slate-800">{catalog.length}</span> {catalog.length === 1 ? "materia encontrada" : "materias encontradas"}</p>
@@ -369,7 +369,7 @@ export function MinorsView({ materias, progreso, onOpenCourse }: MinorsViewProps
             </div>
           ) : (
             <div className="rounded-[10px] bg-slate-50 px-4 py-8 text-center">
-              <h4 className="text-sm font-semibold text-slate-900">Sin resultados</h4>
+              <h3 className="text-sm font-semibold text-slate-900">Sin resultados</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">{search.trim() ? `Nada para “${search.trim()}”.` : "Probá incluir oferta inactiva o cambiar entre minor y libres."}</p>
               <button type="button" onClick={() => { setSearch(""); setOnlyActive(false); }} className={`mt-3 min-h-10 rounded-lg border border-slate-300 px-4 text-xs font-medium text-slate-700 ${FOCUS}`}>Limpiar filtros</button>
             </div>

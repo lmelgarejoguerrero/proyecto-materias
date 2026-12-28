@@ -113,25 +113,25 @@ export function CourseCommissionField({
       </div>
       <span id={hintId} className="block">
         {pinned ? (
-          <span className="mt-1 block text-[10px] leading-4 font-semibold text-blue-700 dark:text-blue-300">
+          <span className="mt-1 block text-[11px] leading-4 font-semibold text-blue-700 dark:text-blue-300">
             Comisión fija: el ajuste automático no la cambia.
           </span>
         ) : null}
         {storedCommission && !selectedCommission && !loading ? (
-          <span className="mt-1 block text-[10px] leading-4 text-amber-700">
+          <span className="mt-1 block text-[11px] leading-4 text-amber-700">
             La comisión guardada cambió o ya no está publicada. Elegí una de la oferta actual.
           </span>
         ) : null}
         {issues.length > 0 ? (
-          <span className="mt-1 block text-[10px] leading-4 text-amber-700">{issues.join(" ")}</span>
+          <span className="mt-1 block text-[11px] leading-4 text-amber-700">{issues.join(" ")}</span>
         ) : null}
         {selectedAnnotation?.recommended && selectedAnnotation.conflictFree && activeAutoEnabled ? (
-          <span className="mt-1 block text-[10px] leading-4 font-semibold text-emerald-700">
+          <span className="mt-1 block text-[11px] leading-4 font-semibold text-emerald-700">
             Sugerida: sin cruces ni bloqueos.
           </span>
         ) : null}
         {isReference && offering ? (
-          <span className="mt-1 block text-[10px] font-semibold text-amber-700">
+          <span className="mt-1 block text-[11px] leading-4 font-semibold text-amber-700">
             Oferta del {offering.period}° cuatrimestre de {offering.year}; usala sólo como referencia.
           </span>
         ) : null}

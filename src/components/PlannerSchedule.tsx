@@ -176,8 +176,8 @@ export function PlannerSchedule({
           ) : null}
           {scheduled.length > 0 || validBlocks.length > 0 ? (
             <div role="group" className="flex rounded-xl bg-slate-100 p-1" aria-label="Formato del horario">
-              <button type="button" onClick={() => setView("semana")} aria-pressed={view === "semana"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "semana" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><CalendarDays className="size-3.5" /> Semana</button>
-              <button type="button" onClick={() => setView("agenda")} aria-pressed={view === "agenda"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${view === "agenda" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><List className="size-3.5" /> Agenda</button>
+              <button type="button" onClick={() => setView("semana")} aria-pressed={view === "semana"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${FOCUS} ${view === "semana" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><CalendarDays className="size-3.5" aria-hidden="true" /> Semana</button>
+              <button type="button" onClick={() => setView("agenda")} aria-pressed={view === "agenda"} className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${FOCUS} ${view === "agenda" ? "bg-white text-blue-700 shadow-sm" : "text-slate-500"}`}><List className="size-3.5" aria-hidden="true" /> Agenda</button>
             </div>
           ) : null}
         </div>
@@ -246,7 +246,7 @@ export function PlannerSchedule({
       {events.length === 0 && validBlocks.length === 0 ? (
         <div className="grid min-h-[18rem] place-items-center rounded-xl border border-dashed border-slate-300 px-6 text-center">
           <div className="max-w-sm">
-            <CalendarClock className="mx-auto size-8 text-slate-400" />
+            <CalendarClock className="mx-auto size-8 text-slate-400" aria-hidden="true" />
             <p className="mt-3 text-sm font-semibold text-slate-800">{subjectsCount === 0 ? "Tu semana empieza con una materia" : "Elegí una comisión para ver tu semana"}</p>
             <p className="mt-2 text-xs leading-5 text-slate-500">{subjectsCount === 0 ? "Agregá las materias que querés cursar en este cuatrimestre y después elegí sus comisiones." : standalone ? "Elegí la comisión de cada materia para armar tu semana." : "En Materias vas a encontrar los días, horarios y cupos publicados para cada comisión."}</p>
             {onSelectCourses && (!standalone || subjectsCount > 0) ? <button type="button" onClick={onSelectCourses} className={`mt-4 min-h-10 rounded-xl bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800 ${standalone ? "" : "xl:hidden"}`}>{subjectsCount === 0 ? "Agregar materias" : standalone ? "Elegir comisiones" : "Ir a materias"}</button> : null}
@@ -264,7 +264,7 @@ export function PlannerSchedule({
                   </div>
                 ) : null}
                 <p className="mb-2 text-[11px] text-slate-500 sm:hidden">Deslizá para ver la semana o usá Agenda.</p>
-                <div tabIndex={0} role="region" aria-label={`Calendario semanal: ${activeLabel}`} className={`${standalone ? "" : "max-h-[32rem]"} overflow-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600`}>
+                <div tabIndex={0} role="region" aria-label={`Calendario semanal: ${activeLabel}`} className={`${standalone ? "" : "max-h-[32rem]"} overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-600`}>
                   <div style={{ minWidth: `${56 + visibleDays.length * 96}px` }}>
                     <div className="sticky top-0 z-20 grid border-b border-slate-200 bg-white" style={{ gridTemplateColumns: gridColumns }}>
                       <div className="sticky left-0 z-30 border-r border-slate-200 bg-white" />
@@ -341,7 +341,7 @@ export function PlannerSchedule({
               <div className="space-y-4">
                 {agendaDays.map((day) => (
                   <section key={day}>
-                    <h4 className="mb-2 text-xs font-bold text-slate-500">{DAY_LABELS[day]}</h4>
+                    <h3 className="mb-2 text-xs font-bold text-slate-500">{DAY_LABELS[day]}</h3>
                     <div className="space-y-2">
                       {validBlocks
                         .filter((block) => block.day === day)
@@ -349,7 +349,7 @@ export function PlannerSchedule({
                         .map((block) => (
                           <article key={`block-${block.id}`} className="schedule-block flex gap-3 rounded-xl border p-3 text-amber-900">
                             <p className="shrink-0 font-mono text-xs font-semibold">{block.from}<span className="mt-1 block font-normal opacity-60">{block.to}</span></p>
-                            <div><h5 className="text-sm font-semibold">Bloqueo · {block.label || "Ocupado"}</h5><p className="mt-1 text-xs opacity-75">Horario reservado</p></div>
+                            <div><h4 className="text-sm font-semibold">Bloqueo · {block.label || "Ocupado"}</h4><p className="mt-1 text-xs opacity-75">Horario reservado</p></div>
                           </article>
                         ))}
                       {scheduled.filter((event) => event.day === day).sort((left, right) => timeToMinutes(left.time_from) - timeToMinutes(right.time_from)).map((event) => {
@@ -359,7 +359,7 @@ export function PlannerSchedule({
                         return (
                           <article key={event.id} data-block-overlap={hasBlockOverlap ? "true" : undefined} className={`flex gap-3 rounded-xl border p-3 ${conflicted ? CONFLICT_STYLE : eventStyle(event.courseId).className} ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`} style={surfaceStyle(event, hasBlockOverlap)}>
                             <p className="shrink-0 font-mono text-xs font-semibold">{event.time_from.slice(0, 5)}<span className="mt-1 block font-normal opacity-60">{event.time_to.slice(0, 5)}</span></p>
-                            <div><h5 className="text-sm font-semibold">{event.courseName}</h5><p className="mt-1 text-xs opacity-75">{event.courseId} · Comisión {event.commissionName} · {formatMeetingLocation(event) || "Aula por confirmar"}</p>{conflicted ? <p className="mt-1 text-xs font-bold">{conflictSummary(event.id)}</p> : null}{hasBlockOverlap ? <p className="mt-1 text-xs font-bold">Coincide con bloqueo: {blockLabels.join(", ")}</p> : null}</div>
+                            <div><h4 className="text-sm font-semibold">{event.courseName}</h4><p className="mt-1 text-xs opacity-75">{event.courseId} · Comisión {event.commissionName} · {formatMeetingLocation(event) || "Aula por confirmar"}</p>{conflicted ? <p className="mt-1 text-xs font-bold">{conflictSummary(event.id)}</p> : null}{hasBlockOverlap ? <p className="mt-1 text-xs font-bold">Coincide con bloqueo: {blockLabels.join(", ")}</p> : null}</div>
                           </article>
                         );
                       })}

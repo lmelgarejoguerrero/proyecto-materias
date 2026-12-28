@@ -72,21 +72,21 @@ export function ScheduleBlocks() {
             Si una materia cae sobre un bloqueo, vas a ver las dos superpuestas en tu semana.
           </p>
           <form onSubmit={submit} className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.4fr)_auto] xl:items-end">
-            <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
+            <label className="block min-w-0 text-xs font-semibold text-slate-500">
               Día
               <select value={day} onChange={(event) => { setDay(event.target.value); setError(null); }} className={FIELD}>
                 {DAY_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
               </select>
             </label>
-            <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
+            <label className="block min-w-0 text-xs font-semibold text-slate-500">
               Desde
               <input type="time" step={300} value={from} aria-invalid={Boolean(error)} aria-describedby={error ? "schedule-blocks-error" : undefined} onChange={(event) => { setFrom(event.target.value); setError(null); }} className={FIELD} />
             </label>
-            <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
+            <label className="block min-w-0 text-xs font-semibold text-slate-500">
               Hasta
               <input type="time" step={300} value={to} aria-invalid={Boolean(error)} aria-describedby={error ? "schedule-blocks-error" : undefined} onChange={(event) => { setTo(event.target.value); setError(null); }} className={FIELD} />
             </label>
-            <label className="block min-w-0 text-[11px] font-semibold text-slate-500">
+            <label className="block min-w-0 text-xs font-semibold text-slate-500">
               Actividad
               <input
                 type="text"
@@ -102,7 +102,7 @@ export function ScheduleBlocks() {
               disabled={!activeSlot}
               className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:opacity-50 ${FOCUS}`}
             >
-              <Plus className="size-4" /> Bloquear
+              <Plus className="size-4" aria-hidden="true" /> Bloquear
             </button>
           </form>
 
@@ -120,9 +120,9 @@ export function ScheduleBlocks() {
                     onClick={() => removeBlock(block.id)}
                     aria-label={`Quitar bloqueo de ${dayLabel(block.day)} de ${block.from} a ${block.to}`}
                     title="Quitar bloqueo"
-                    className={`grid size-6 shrink-0 place-items-center rounded-md text-amber-800 transition hover:bg-white ${FOCUS}`}
+                    className={`grid size-9 shrink-0 place-items-center rounded-md text-amber-800 transition hover:bg-white sm:size-7 ${FOCUS}`}
                   >
-                    <X className="size-3.5" />
+                    <X className="size-3.5" aria-hidden="true" />
                   </button>
                 </li>
               ))}

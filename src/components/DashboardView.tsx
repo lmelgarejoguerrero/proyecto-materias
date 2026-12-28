@@ -325,7 +325,7 @@ export function DashboardView({
               <ol className="mt-5 grid gap-3 sm:grid-cols-3">
                 {[
                   "Abrí Historia académica en el SGA.",
-                  "Seleccioná la tabla con Ctrl+A y copiá con Ctrl+C.",
+                  "Seleccioná la tabla con Ctrl+A (⌘+A en Mac) y copiala con Ctrl+C (⌘+C en Mac).",
                   "Volvé acá y tocá “Importar desde SGA”.",
                 ].map((step, index) => (
                   <li key={step} className="flex gap-2.5 text-xs leading-5 text-slate-600">
@@ -405,7 +405,7 @@ export function DashboardView({
             <label className="relative flex-1">
               <span className="sr-only">Buscar materia por nombre o código</span>
               <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" />
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre o código…" autoComplete="off" enterKeyHint="search" className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15" />
             </label>
             <label className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15">
               <Filter aria-hidden="true" className="size-4 text-slate-500" />
@@ -494,7 +494,7 @@ export function DashboardView({
       ) : null}
 
       {selectionMode ? (
-        <div className="sticky bottom-4 z-40">
+        <div className="sticky bottom-24 z-40 lg:bottom-4">
           <div
             role="region"
             aria-label="Acciones de selección múltiple"

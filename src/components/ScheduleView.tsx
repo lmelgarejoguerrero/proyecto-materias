@@ -32,7 +32,8 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
       setAddOpen(true);
       return;
     }
-    commissionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    commissionsRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   };
 
   return (
@@ -60,7 +61,7 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
             disabled={!hydrated}
             className={`inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-[10px] bg-blue-700 px-4 text-xs font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto ${FOCUS}`}
           >
-            <Plus className="size-4" /> Agregar materia
+            <Plus className="size-4" aria-hidden="true" /> Agregar materia
           </button>
         </div>
 
@@ -104,20 +105,20 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
                       <button
                         type="button"
                         onClick={() => onOpenCourse(course.id)}
-                        className={`grid size-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 ${FOCUS}`}
+                        className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 sm:size-8 ${FOCUS}`}
                         aria-label={`Ver detalle y reseñas de ${course.nombre}`}
                         title="Ver detalle y reseñas"
                       >
-                        <Info className="size-3.5" />
+                        <Info className="size-3.5" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => removeCourse(course.id, activeSlotId)}
-                        className={`grid size-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-700 ${FOCUS}`}
+                        className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-700 sm:size-8 ${FOCUS}`}
                         aria-label={`Quitar ${course.nombre} de ${activeSlot?.label}`}
                         title="Quitar del cuatrimestre"
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -137,7 +138,7 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
                 disabled={!hydrated}
                 className={`flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white p-3 text-xs font-semibold text-slate-600 transition hover:border-blue-400 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
               >
-                <Plus className="size-4" /> Agregar materia
+                <Plus className="size-4" aria-hidden="true" /> Agregar materia
               </button>
             </div>
           </section>

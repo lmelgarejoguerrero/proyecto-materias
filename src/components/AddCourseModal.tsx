@@ -98,10 +98,10 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
           <button
             type="button"
             onClick={close}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             aria-label="Cerrar"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -115,6 +115,8 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar por nombre o código"
+              autoComplete="off"
+              enterKeyHint="search"
               className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
           </label>
@@ -186,10 +188,10 @@ export function AddCourseModal({ open, onClose }: AddCourseModalProps) {
                                     onClick={() => moveCourse(materia.id, activeSlotId)}
                                     disabled={!hydrated || exceedsCredits}
                                     title={exceedsCredits ? `Máximo ${MAX_CREDITS} créditos por cuatrimestre` : undefined}
-                                    className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-700 text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
                                     aria-label={`Agregar ${materia.nombre} a ${activeSlot?.label}`}
                                   >
-                                    <Plus className="size-4" />
+                                    <Plus className="size-4" aria-hidden="true" />
                                   </button>
                                 </div>
                               );

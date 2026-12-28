@@ -490,7 +490,8 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
           {activeCourses.length > 1 ? (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-slate-500">
-                Arrastrá una materia hasta un cuatrimestre de arriba o usá “Mover a” para cambiarla de cuatrimestre.
+                <span className="sm:hidden">Usá “Mover a” para cambiar una materia de cuatrimestre.</span>
+                <span className="hidden sm:inline">Arrastrá una materia hasta un cuatrimestre de arriba o usá “Mover a” para cambiarla de cuatrimestre.</span>
               </p>
               <div className="flex items-center gap-1">
                 <button
@@ -499,7 +500,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                   disabled={!canUndo}
                   aria-label="Deshacer cambio en el plan"
                   title="Deshacer"
-                  className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                  className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
                 >
                   <Undo2 className="size-3.5" aria-hidden="true" />
                 </button>
@@ -509,7 +510,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                   disabled={!canRedo}
                   aria-label="Rehacer cambio en el plan"
                   title="Rehacer"
-                  className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                  className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
                 >
                   <Redo2 className="size-3.5" aria-hidden="true" />
                 </button>
@@ -543,17 +544,17 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           >
                             <GripVertical className="size-3.5" />
                           </span>
-                          <span className="font-mono text-[10px] font-semibold text-slate-500">{course.id}</span>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 shadow-sm">{course.creditos} cr</span>
+                          <span className="font-mono text-[11px] font-semibold text-slate-500">{course.id}</span>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 shadow-sm">{course.creditos} cr</span>
                           {pinned ? (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-bold text-blue-700">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
                               <Pin className="size-2.5 fill-current" aria-hidden="true" /> Fija
                             </span>
                           ) : null}
-                          {!readiness?.ready ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Revisar requisitos</span> : null}
-                          {course.estadoOferta === "inactiva" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Oferta inactiva</span> : null}
+                          {!readiness?.ready ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">Revisar requisitos</span> : null}
+                          {course.estadoOferta === "inactiva" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">Oferta inactiva</span> : null}
                         </div>
-                        <h4 className="mt-1 text-sm font-semibold leading-snug text-slate-950">{course.nombre}</h4>
+                        <h3 className="mt-1 text-sm font-semibold leading-snug text-slate-950">{course.nombre}</h3>
                         {!readiness?.ready ? <p className="mt-1 text-[11px] leading-5 text-amber-800">{readiness?.missingPrerequisites.length ? `Faltan: ${readiness.missingPrerequisites.map((id) => courseMap.get(id)?.nombre ?? id).join(", ")}. ` : ""}{readiness?.missingCredits ? `Necesitás ${readiness.missingCredits} créditos aprobados más.` : ""}</p> : null}
                         {reviewSummary && reviewSummary.count > 0 ? (
                           <button
@@ -580,7 +581,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           title={pinned
                             ? "La materia está fijada en este cuatrimestre. Tocá para liberarla."
                             : "Fijala en este cuatrimestre para que el plan sugerido no la mueva."}
-                          className={`grid size-8 place-items-center rounded-lg border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+                          className={`grid size-10 place-items-center rounded-lg border transition sm:size-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                             pinned
                               ? "border-blue-300 bg-blue-50 text-blue-700 hover:border-blue-400"
                               : "border-slate-200 bg-white text-slate-500 hover:border-slate-400 hover:text-slate-950"
@@ -592,7 +593,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                           href={foroItbaCourseUrl(course.id, course.nombre)}
                           target="_blank"
                           rel="noreferrer"
-                          className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                          className="grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                           aria-label={`Ver reseñas de ${course.nombre} en Foro ITBA`}
                           title="Abrir reseñas en Foro ITBA"
                         >
@@ -601,7 +602,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                         <button
                           type="button"
                           onClick={() => onOpenCourse(course.id)}
-                          className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                          className="grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                           aria-label={`Ver detalle de ${course.nombre}`}
                           title="Ver detalle y reseñas"
                         >
@@ -610,7 +611,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                         <button
                           type="button"
                           onClick={() => removeCourse(course.id, activeSlotId)}
-                          className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                          className="grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 sm:size-8 transition hover:border-rose-300 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                           aria-label={`Quitar ${course.nombre} de ${activeSlot?.label}`}
                           title="Quitar del cuatrimestre"
                         >
@@ -679,7 +680,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                 disabled={!canUndo}
                 aria-label="Deshacer cambio en el plan"
                 title="Deshacer"
-                className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
               >
                 <Undo2 className="size-3.5" aria-hidden="true" />
               </button>
@@ -689,7 +690,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
                 disabled={!canRedo}
                 aria-label="Rehacer cambio en el plan"
                 title="Rehacer"
-                className={`grid size-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
+                className={`grid size-10 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 sm:size-8 transition hover:border-slate-400 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS}`}
               >
                 <Redo2 className="size-3.5" aria-hidden="true" />
               </button>

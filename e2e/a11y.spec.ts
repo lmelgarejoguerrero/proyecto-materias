@@ -121,4 +121,45 @@ test.describe("Accesibilidad", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
+
+  test("el tema y el ajuste automático exponen su estado de forma estable", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openSeededView(page, "planificar", DEFAULT_SEED);
+
+    const themeToggle = page.getByRole("button", { name: "Modo oscuro", exact: true });
+    await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+    await themeToggle.click();
+    await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await themeToggle.click();
+    await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+
+    const autoSwitch = page.getByRole("switch", { name: "Ajuste automático", exact: true });
+    await expect(autoSwitch).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("la navegación móvil vive abajo, cambia de vista y mueve el foco al contenido", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSeededView(page, "avance", DEFAULT_SEED);
+    const desktopNav = page.getByRole("navigation", { name: "Secciones principales" });
+    const mobileNav = page.getByRole("navigation", { name: "Navegación móvil" });
+    await expect(desktopNav).toBeHidden();
+    await expect(mobileNav).toBeVisible();
+
+    const box = await mobileNav.boundingBox();
+    expect(box).not.toBeNull();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan(844 * 0.85);
+
+    await mobileNav.getByRole("button", { name: "Planificador", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Planificador" })).toBeVisible();
+    await expect(page.locator("main")).toBeFocused();
+    await expect(mobileNav.getByRole("button", { name: "Planificador", exact: true })).toHaveAttribute("aria-current", "page");
+
+    await page.getByRole("button", { name: "Agregar materia", exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Agregar materia" });
+    const addSearch = dialog.getByRole("searchbox", { name: "Buscar materias para agregar al plan" });
+    await expect(addSearch).toBeFocused();
+    const fontSize = await addSearch.evaluate((element) => getComputedStyle(element).fontSize);
+    expect(parseFloat(fontSize)).toBeGreaterThanOrEqual(16);
+  });
 });

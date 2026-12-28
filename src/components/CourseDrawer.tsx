@@ -143,11 +143,11 @@ export function CourseDrawer({
                     onClick={() => onSetEstado(materia.id, item.value)}
                     aria-pressed={activo}
                     className={`flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${item.className} ${
-                      activo ? "ring-2 ring-slate-950/80 ring-offset-2" : ""
+                      activo ? "ring-2 ring-[var(--color-accent)] ring-offset-2 ring-offset-[var(--color-paper)]" : ""
                     }`}
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/80">
-                      <Icon className="size-4" />
+                      <Icon className="size-4" aria-hidden="true" />
                     </span>
                     <span>
                       <span className="block text-sm font-bold">{item.label}</span>
@@ -173,7 +173,7 @@ export function CourseDrawer({
                 {materia.creditosRequeridos > 0 ? <p className={`mt-1 text-xs ${missingCredits ? "text-amber-800" : "text-emerald-700"}`}>{missingCredits ? `Tenés ${approvedCredits} aprobados · faltan ${missingCredits} cr` : "Mínimo de créditos cumplido"}</p> : null}
                 {materia.correlativas.length > 0 ? <p className="mt-2 text-xs text-slate-500">Requiere {materia.tipoCorrelativa === "final" ? "final aprobado" : "cursada regular o final aprobado"} en las correlativas.</p> : null}
               </div>
-              <LockKeyhole className="size-5 text-slate-400" />
+              <LockKeyhole className="size-5 text-slate-400" aria-hidden="true" />
             </div>
 
             {correlativas.length > 0 ? (

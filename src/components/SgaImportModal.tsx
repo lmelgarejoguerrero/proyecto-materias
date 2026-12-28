@@ -243,10 +243,10 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
           <button
             type="button"
             onClick={onClose}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             aria-label="Cerrar"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -273,7 +273,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <p className="text-sm font-medium text-slate-800">Copiá tu Historia académica del SGA</p>
               <p className="mt-1 text-xs leading-5 text-slate-500">
-                En SGA abrí <strong className="font-semibold text-slate-700">Historia académica</strong> (también sirve el <strong className="font-semibold text-slate-700">Analítico de notas</strong>), seleccioná todo con Ctrl+A y copiá con Ctrl+C. Después tocá “Leer portapapeles” o pegala abajo.
+                En SGA abrí <strong className="font-semibold text-slate-700">Historia académica</strong> (también sirve el <strong className="font-semibold text-slate-700">Analítico de notas</strong>), seleccioná todo con Ctrl+A (⌘+A en Mac) y copiá con Ctrl+C (⌘+C en Mac). Después tocá “Leer portapapeles” o pegala abajo.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -307,6 +307,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
                   rows={source === "pegado" ? 2 : 3}
                   placeholder="Materia  CURSADA  FINALES…"
                   className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs leading-5 text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  autoComplete="off"
                 />
               </label>
             </div>
@@ -370,7 +371,7 @@ export function SgaImportModal({ open, onClose, materias, progreso, clipboardPro
                               checked={entry.checked}
                               onChange={(event) => setRowChecked(entry.courseId, event.target.checked, entry.status)}
                               aria-label={`Incluir cambio de ${entry.courseName}`}
-                              className={`mt-1 size-4 shrink-0 accent-blue-600 ${FOCUS}`}
+                              className={`mt-1 size-5 shrink-0 accent-blue-600 ${FOCUS}`}
                             />
                             <div className="min-w-0 flex-1">
                               <span className="font-mono text-[10px] font-semibold text-slate-500">{entry.courseId}</span>

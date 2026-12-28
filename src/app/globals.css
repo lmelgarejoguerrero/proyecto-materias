@@ -320,3 +320,18 @@ summary::-webkit-details-marker {
     animation: none;
   }
 }
+
+/* Keep keyboard focus on the semantic focus color in both themes. */
+.focus-visible\:outline-blue-600:focus-visible,
+.focus-visible\:outline-blue-400:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+/* Prevent iOS Safari from zooming when a form control receives focus. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+}
