@@ -1,23 +1,31 @@
 import type { Metadata } from "next";
-import { DM_Mono, Instrument_Sans, Schibsted_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const body = Instrument_Sans({
+// Fuentes latinas incluidas en el repo: el build no depende de Google Fonts.
+const body = localFont({
+  src: "./fonts/instrument-sans-latin.woff2",
   variable: "--font-body-loaded",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400 600",
+  style: "normal",
+  display: "swap",
 });
 
-const display = Schibsted_Grotesk({
+const display = localFont({
+  src: "./fonts/schibsted-grotesk-latin.woff2",
   variable: "--font-display-loaded",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "500 700",
+  style: "normal",
+  display: "swap",
 });
 
-const mono = DM_Mono({
+const mono = localFont({
+  src: [
+    { path: "./fonts/dm-mono-400-latin.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/dm-mono-500-latin.woff2", weight: "500", style: "normal" },
+  ],
   variable: "--font-outlier-loaded",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {

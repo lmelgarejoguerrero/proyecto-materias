@@ -29,7 +29,7 @@ npm run build       # Compilación de producción
 npm start           # Ejecutar la compilación
 ```
 
-`next/font` descarga Geist durante la compilación, por lo que el build requiere acceso a Google Fonts.
+Las fuentes (Instrument Sans, Schibsted Grotesk y DM Mono) se cargan con `next/font/local` desde `src/app/fonts/`, por lo que el build no depende de Google Fonts.
 
 La integración continua de GitHub Actions ejecuta `npm run check`, `npm run build` y `npm run test:e2e` en Ubuntu usando el Chrome del sistema. Las pruebas E2E usan el Chrome instalado en el sistema (`channel: "chrome"`), sin descargar navegadores. Si no hay un servidor en `http://localhost:3000`, Playwright levanta `npm run dev` automáticamente; para apuntar a otro servidor se puede definir `E2E_BASE_URL`. La oferta de horarios se sirve desde `e2e/fixtures/horarios.json`, por lo que las pruebas no dependen de la red. Cubren el plan sugerido, el ajuste automático de comisiones, los bloqueos, las materias y comisiones fijadas, el movimiento de materias con aviso de correlativas, deshacer/rehacer, escenarios, la importación desde SGA, el cambio de estado en bloque, la exportación y restauración de copias, el avance simplificado y accesibilidad WCAG AA con axe en escritorio, móvil y modo oscuro.
 
