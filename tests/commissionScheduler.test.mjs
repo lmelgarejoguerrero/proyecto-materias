@@ -298,3 +298,88 @@ test("considera el traslado entre sedes y las actividades asincrónicas al evalu
   const inPerson = row("E", [commission("E1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDR", "101")])]);
   assert.equal(scheduler.hasConflictFreeSchedule([asyncOnly, inPerson]), true);
 });
+
+test("enumera combinaciones de comisiones compatibles priorizando la selección actual", () => {
+  const rows = [
+    row("A", [
+      commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00")]),
+      commission("A2", [meeting("TUESDAY", "09:00:00", "11:00:00")]),
+    ]),
+    row("B", [
+      commission("B1", [meeting("MONDAY", "11:00:00", "13:00:00")]),
+      commission("B2", [meeting("TUESDAY", "11:00:00", "13:00:00")]),
+    ]),
+  ];
+  const listed = scheduler.listCommissionCombinations({ rows, current: { A: "A2", B: "B2" } });
+  assert.equal(listed.combinations.length, 4);
+  assert.equal(listed.truncated, false);
+  assert.deepEqual(listed.combinations[0].selections, { A: "A2", B: "B2" });
+  assert.equal(listed.combinations[0].changed, 0);
+  assert.equal(listed.combinations[0].days, 1);
+  const keys = new Set(listed.combinations.map((item) => Object.values(item.selections).join("+")));
+  assert.equal(keys.size, 4);
+  for (let index = 1; index < listed.combinations.length; index += 1) {
+    assert.ok(listed.combinations[index].changed >= listed.combinations[index - 1].changed);
+  }
+});
+
+test("descarta combinaciones con cruces, bloqueos o traslados imposibles y respeta fijadas y el límite", () => {
+  const rows = [
+    row("A", [
+      commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00")]),
+      commission("A2", [meeting("TUESDAY", "09:00:00", "11:00:00")]),
+    ]),
+    row("B", [
+      commission("B1", [meeting("MONDAY", "10:00:00", "12:00:00")]),
+      commission("B2", [meeting("TUESDAY", "10:00:00", "12:00:00")]),
+    ]),
+  ];
+  const compatible = scheduler.listCommissionCombinations({ rows });
+  assert.deepEqual(
+    new Set(compatible.combinations.map((item) => `${item.selections.A}+${item.selections.B}`)),
+    new Set(["A1+B2", "A2+B1"]),
+  );
+
+  const blocked = scheduler.listCommissionCombinations({
+    rows,
+    blocks: [block("MONDAY", "08:00", "12:00")],
+  });
+  assert.equal(blocked.combinations.length, 0);
+
+  const pinned = scheduler.listCommissionCombinations({ rows, pinned: { A: "A1" } });
+  assert.equal(pinned.combinations.length, 1);
+  assert.deepEqual(pinned.combinations[0].selections, { A: "A1", B: "B2" });
+
+  const commute = scheduler.listCommissionCombinations({
+    rows: [
+      row("A", [commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDF")])]),
+      row("B", [
+        commission("B1", [meeting("MONDAY", "11:15:00", "13:00:00", "SDR")]),
+        commission("B2", [meeting("MONDAY", "11:45:00", "13:00:00", "SDR")]),
+      ]),
+    ],
+  });
+  assert.equal(commute.combinations.length, 1);
+  assert.equal(commute.combinations[0].selections.B, "B2");
+
+  const manyRows = [
+    row("A", [
+      commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00")]),
+      commission("A2", [meeting("TUESDAY", "09:00:00", "11:00:00")]),
+    ]),
+    row("B", [
+      commission("B1", [meeting("WEDNESDAY", "09:00:00", "11:00:00")]),
+      commission("B2", [meeting("THURSDAY", "09:00:00", "11:00:00")]),
+    ]),
+    row("C", [
+      commission("C1", [meeting("FRIDAY", "09:00:00", "11:00:00")]),
+      commission("C2", [meeting("SATURDAY", "09:00:00", "11:00:00")]),
+    ]),
+  ];
+  const limited = scheduler.listCommissionCombinations({ rows: manyRows }, 3);
+  assert.equal(limited.combinations.length, 3);
+  assert.equal(limited.truncated, true);
+  const all = scheduler.listCommissionCombinations({ rows: manyRows }, 20);
+  assert.equal(all.combinations.length, 8);
+  assert.equal(all.truncated, false);
+});

@@ -118,9 +118,6 @@ test.describe("Planificador flexible", () => {
     await expect(page.getByTestId("planned-81.06")).toBeVisible();
 
     await suggestPlanFromPlanner(page);
-    const confirm = page.getByRole("dialog", { name: "Reemplazar tu planificación" });
-    await expect(confirm).toBeVisible();
-    await confirm.getByRole("button", { name: "Reemplazar planificación" }).click();
 
     const suggestion = page.getByRole("status").filter({ hasText: "Plan sugerido listo" });
     await expect(suggestion).toContainText("Guardamos tu plan anterior como escenario para que puedas compararlo.");

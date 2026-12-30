@@ -58,6 +58,139 @@ export interface PlanSugeridoResult {
   publishedTerms: string[];
 }
 
+export interface PlanSugeridoAlternativa extends PlanSugeridoResult {
+  key: string;
+  title: string;
+  description: string;
+}
+
+type RequiredOrder = "cuatrimestre" | "dependientes" | "creditos";
+type ElectiveOrder = "utilidad" | "creditos-desc" | "creditos-asc" | "inversa";
+
+interface PlanStrategy {
+  key: string;
+  title: string;
+  description: string;
+  requiredOrder: RequiredOrder;
+  electiveOrder: ElectiveOrder;
+  electivesFirst: boolean;
+}
+
+const PLAN_STRATEGIES: PlanStrategy[] = [
+  {
+    key: "equilibrado",
+    title: "Equilibrado",
+    description: "Reparte las materias por cuatrimestre, prioriza las correlativas más tempranas y elige electivas que cubren tus objetivos.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "utilidad",
+    electivesFirst: false,
+  },
+  {
+    key: "correlativas",
+    title: "Correlativas primero",
+    description: "Adelanta las materias que desbloquean más correlativas para destrabar antes el resto del plan.",
+    requiredOrder: "dependientes",
+    electiveOrder: "utilidad",
+    electivesFirst: false,
+  },
+  {
+    key: "electivas-temprano",
+    title: "Electivas temprano",
+    description: "Ubica las electivas en los primeros cuatrimestres disponibles y deja las obligatorias para después.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "utilidad",
+    electivesFirst: true,
+  },
+  {
+    key: "correlativas-electivas-temprano",
+    title: "Correlativas y electivas temprano",
+    description: "Combina el impulso de correlativas con electivas en los primeros cuatrimestres.",
+    requiredOrder: "dependientes",
+    electiveOrder: "utilidad",
+    electivesFirst: true,
+  },
+  {
+    key: "menos-materias",
+    title: "Menos materias",
+    description: "Prioriza electivas de más créditos para cubrir los objetivos con menos materias.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "creditos-desc",
+    electivesFirst: false,
+  },
+  {
+    key: "mas-materias",
+    title: "Más materias",
+    description: "Prioriza electivas de menos créditos para repartir los objetivos en más materias.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "creditos-asc",
+    electivesFirst: false,
+  },
+  {
+    key: "otras-electivas",
+    title: "Otras electivas",
+    description: "Elige un conjunto alternativo de electivas equivalentes para los mismos objetivos.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "inversa",
+    electivesFirst: false,
+  },
+  {
+    key: "otras-electivas-correlativas",
+    title: "Otras electivas y correlativas",
+    description: "Combina el orden por correlativas con un conjunto alternativo de electivas.",
+    requiredOrder: "dependientes",
+    electiveOrder: "inversa",
+    electivesFirst: false,
+  },
+  {
+    key: "electivas-grandes-temprano",
+    title: "Electivas grandes temprano",
+    description: "Adelanta electivas de más créditos para avanzar los objetivos con menos materias.",
+    requiredOrder: "cuatrimestre",
+    electiveOrder: "creditos-desc",
+    electivesFirst: true,
+  },
+  {
+    key: "materias-grandes",
+    title: "Obligatorias de más créditos",
+    description: "Prioriza las obligatorias de más créditos en cada cuatrimestre.",
+    requiredOrder: "creditos",
+    electiveOrder: "utilidad",
+    electivesFirst: false,
+  },
+  {
+    key: "correlativas-menos-materias",
+    title: "Correlativas y menos materias",
+    description: "Combina el impulso de correlativas con electivas de más créditos.",
+    requiredOrder: "dependientes",
+    electiveOrder: "creditos-desc",
+    electivesFirst: false,
+  },
+  {
+    key: "materias-grandes-otras-electivas",
+    title: "Obligatorias grandes y otras electivas",
+    description: "Prioriza obligatorias de más créditos y un conjunto alternativo de electivas.",
+    requiredOrder: "creditos",
+    electiveOrder: "inversa",
+    electivesFirst: false,
+  },
+  {
+    key: "correlativas-electivas-grandes-temprano",
+    title: "Correlativas y electivas grandes temprano",
+    description: "Adelanta correlativas y electivas de más créditos desde el inicio.",
+    requiredOrder: "dependientes",
+    electiveOrder: "creditos-desc",
+    electivesFirst: true,
+  },
+  {
+    key: "materias-grandes-electivas-temprano",
+    title: "Obligatorias grandes con electivas temprano",
+    description: "Combina obligatorias de más créditos con electivas en los primeros cuatrimestres.",
+    requiredOrder: "creditos",
+    electiveOrder: "utilidad",
+    electivesFirst: true,
+  },
+];
+
 interface Candidate {
   course: MateriaPlan;
   required: boolean;
@@ -255,10 +388,26 @@ function compareCandidates(
   dependentCount: Map<string, number>,
   left: Candidate,
   right: Candidate,
+  strategy: PlanStrategy,
 ): number {
-  if (left.required !== right.required) return left.required ? -1 : 1;
+  if (left.required !== right.required) {
+    if (strategy.electivesFirst) return left.required ? 1 : -1;
+    return left.required ? -1 : 1;
+  }
   if (left.required) {
-    if (left.course.cuatrimestre !== right.course.cuatrimestre) {
+    if (strategy.requiredOrder === "dependientes") {
+      const leftDependents = dependentCount.get(left.course.id) ?? 0;
+      const rightDependents = dependentCount.get(right.course.id) ?? 0;
+      if (leftDependents !== rightDependents) return rightDependents - leftDependents;
+      if (left.course.cuatrimestre !== right.course.cuatrimestre) {
+        return left.course.cuatrimestre - right.course.cuatrimestre;
+      }
+    } else if (strategy.requiredOrder === "creditos") {
+      if (left.course.creditos !== right.course.creditos) return right.course.creditos - left.course.creditos;
+      if (left.course.cuatrimestre !== right.course.cuatrimestre) {
+        return left.course.cuatrimestre - right.course.cuatrimestre;
+      }
+    } else if (left.course.cuatrimestre !== right.course.cuatrimestre) {
       return left.course.cuatrimestre - right.course.cuatrimestre;
     }
     const leftDependents = dependentCount.get(left.course.id) ?? 0;
@@ -269,6 +418,13 @@ function compareCandidates(
   }
   if (left.waste !== right.waste) return left.waste - right.waste;
   if (left.minorTagged !== right.minorTagged) return left.minorTagged ? -1 : 1;
+  if (strategy.electiveOrder === "creditos-desc" || strategy.electiveOrder === "creditos-asc") {
+    if (left.course.creditos !== right.course.creditos) {
+      return strategy.electiveOrder === "creditos-desc"
+        ? right.course.creditos - left.course.creditos
+        : left.course.creditos - right.course.creditos;
+    }
+  }
   if (left.gain !== right.gain) return right.gain - left.gain;
   if (left.course.cuatrimestre !== right.course.cuatrimestre) {
     return left.course.cuatrimestre - right.course.cuatrimestre;
@@ -276,6 +432,7 @@ function compareCandidates(
   if (left.course.correlativas.length !== right.course.correlativas.length) {
     return left.course.correlativas.length - right.course.correlativas.length;
   }
+  if (strategy.electiveOrder === "inversa") return right.course.id.localeCompare(left.course.id);
   return left.course.id.localeCompare(right.course.id);
 }
 
@@ -298,7 +455,10 @@ function deficitWarning(bucket: Bucket, missing: number, minor: MinorTag | null)
  * - No adelanta materias obligatorias de 4° año mientras queden obligatorias de años
  *   anteriores sin aprobar o regular al inicio del cuatrimestre.
  */
-export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoResult {
+function buildSuggestedPlan(
+  input: ArmarPlanSugeridoInput,
+  strategy: PlanStrategy,
+): PlanSugeridoResult {
   const {
     materias,
     progreso,
@@ -492,7 +652,7 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
         });
       }
 
-      candidates.sort((left, right) => compareCandidates(dependentCount, left, right));
+      candidates.sort((left, right) => compareCandidates(dependentCount, left, right, strategy));
       const next = candidates.find((candidate) =>
         termCredits + candidate.course.creditos <= idealCredits &&
         (!candidate.required ||
@@ -573,4 +733,49 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
     minor,
     publishedTerms,
   };
+}
+
+function suggestionSignature(plan: Record<string, string[]>): string {
+  return Object.entries(plan)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([slotId, ids]) => `${slotId}:${[...ids].sort().join(",")}`)
+    .join("|");
+}
+
+/** Arma el plan sugerido con la estrategia equilibrada (compatibilidad con llamadas existentes). */
+export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoResult {
+  return buildSuggestedPlan(input, PLAN_STRATEGIES[0]);
+}
+
+/**
+ * Arma varias alternativas de plan sugerido con estrategias distintas de priorización.
+ * Todas cumplen las mismas reglas (correlativas, oferta, créditos, fijadas y horarios)
+ * y se devuelven sin repetir la misma distribución de materias.
+ */
+export function armarPlanesSugeridos(input: ArmarPlanSugeridoInput): PlanSugeridoAlternativa[] {
+  const seen = new Set<string>();
+  const alternatives: PlanSugeridoAlternativa[] = [];
+  for (const strategy of PLAN_STRATEGIES) {
+    const result = buildSuggestedPlan(input, strategy);
+    const signature = suggestionSignature(result.plan);
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    alternatives.push({
+      ...result,
+      key: strategy.key,
+      title: strategy.title,
+      description: strategy.description,
+    });
+  }
+  if (alternatives.length <= 1) return alternatives;
+  const [preferred, ...rest] = alternatives;
+  rest.sort((left, right) => {
+    const leftIssues = left.warnings.length + left.unscheduled.length;
+    const rightIssues = right.warnings.length + right.unscheduled.length;
+    if (leftIssues !== rightIssues) return leftIssues - rightIssues;
+    if (left.termCount !== right.termCount) return left.termCount - right.termCount;
+    if (left.scheduledCount !== right.scheduledCount) return left.scheduledCount - right.scheduledCount;
+    return left.key.localeCompare(right.key);
+  });
+  return [preferred, ...rest];
 }

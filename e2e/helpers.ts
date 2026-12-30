@@ -126,4 +126,8 @@ export async function addBlock(
 
 export async function suggestPlanFromPlanner(page: Page) {
   await page.getByRole("button", { name: /Armar plan sugerido/ }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Elegí tu plan sugerido" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /^(Usar este plan|Reemplazar planificación)$/ }).click();
+  await expect(dialog).toBeHidden();
 }

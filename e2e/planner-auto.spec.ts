@@ -171,4 +171,51 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
     await page.getByRole("button", { name: "Buscar mejor combinación" }).click();
     await expect(page.getByText(/mejor combinación disponible/)).toBeVisible();
   });
+
+  test("muestra varias alternativas de plan sugerido y permite elegir una distinta", async ({ page }) => {
+    await page.goto("/#planificar");
+    await page.getByRole("button", { name: /Armar plan sugerido/ }).first().click();
+
+    const dialog = page.getByRole("dialog", { name: "Elegí tu plan sugerido" });
+    await expect(dialog).toBeVisible();
+    const radios = dialog.getByRole("radio");
+    await expect(radios.first()).toBeChecked();
+    expect(await radios.count()).toBeGreaterThan(1);
+
+    const alternative = dialog.getByRole("radio", { name: /Correlativas primero/ });
+    await alternative.check();
+    await expect(alternative).toBeChecked();
+    await expect(dialog).toContainText("Materias por cuatrimestre");
+
+    await dialog.getByRole("button", { name: "Usar este plan" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Plan sugerido listo" })).toBeVisible();
+
+    const stored = await readPlanner(page);
+    expect(stored.planificador["2026-2"]).toHaveLength(6);
+    expect(stored.planificador["2027-1"]).toHaveLength(6);
+  });
+
+  test("lista combinaciones de comisiones compatibles y permite aplicar otra", async ({ page }) => {
+    await page.goto("/#planificar");
+    await suggestPlanFromPlanner(page);
+    await expect(page.getByRole("status").filter({ hasText: "Plan sugerido listo" })).toBeVisible();
+
+    await page.getByRole("button", { name: /Ver horario/ }).click();
+    await expect(page.getByRole("heading", { name: "Horario" })).toBeVisible();
+    await page.getByRole("button", { name: "Ver combinaciones" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Combinaciones de comisiones" });
+    await expect(dialog).toBeVisible();
+    const cards = dialog.locator('[data-testid^="commission-combination-"]');
+    await expect(cards.first()).toBeVisible();
+    expect(await cards.count()).toBeGreaterThan(1);
+    await expect(cards.first()).toContainText("Actual");
+
+    const before = (await readPlanner(page)).comisiones["2026-2"]?.["71.20"];
+    await cards.nth(1).getByRole("button", { name: "Usar esta combinación" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Aplicamos la combinación de comisiones.")).toBeVisible();
+    await expect.poll(async () => (await readPlanner(page)).comisiones["2026-2"]?.["71.20"]).not.toBe(before);
+    await expect(page.getByText("Sin cruces detectados")).toBeVisible();
+  });
 });

@@ -25,6 +25,7 @@ import {
 
 import { AddCourseModal } from "@/components/AddCourseModal";
 import { AutoCommissionNotice, CommissionAutoToggle } from "@/components/CommissionAutoControl";
+import { CommissionCombinations } from "@/components/CommissionCombinations";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
 import { Modal } from "@/components/Modal";
 import { IDEAL_CREDITS, MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
@@ -32,7 +33,7 @@ import { PlannerTerms } from "@/components/PlannerTerms";
 import { MINOR_LABELS, MINOR_OPTIONS } from "@/data/minorsMetadata";
 import { useForoReviews } from "@/hooks/useForoReviews";
 import { comparePlanScenarios, previewCourseMove, type PlanMoveImpact } from "@/lib/plannerAnalysis";
-import { armarPlanSugerido, type PlanSugeridoResult } from "@/lib/planSuggestion";
+import { armarPlanesSugeridos, type PlanSugeridoAlternativa, type PlanSugeridoResult } from "@/lib/planSuggestion";
 import { foroItbaCourseUrl } from "@/lib/scheduleUtils";
 import { formatReviewScore } from "@/lib/reviewFormat";
 import type { MinorTag } from "@/types/plan";
@@ -68,12 +69,14 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
   } = usePlanner();
   const [addOpen, setAddOpen] = useState(false);
   const [selectedMinor, setSelectedMinor] = useState<MinorTag | null>(null);
-  const [pendingSuggestion, setPendingSuggestion] = useState<PlanSugeridoResult | null>(null);
+  const [pendingPlans, setPendingPlans] = useState<PlanSugeridoAlternativa[] | null>(null);
+  const [selectedPlanKey, setSelectedPlanKey] = useState("");
   const [planFeedback, setPlanFeedback] = useState<PlanFeedback | null>(null);
   const [pendingMove, setPendingMove] = useState<{ courseId: string; impact: PlanMoveImpact } | null>(null);
   const [moveFeedback, setMoveFeedback] = useState<MoveFeedback | null>(null);
   const [scenarioOpen, setScenarioOpen] = useState(false);
   const { courses: foroReviews } = useForoReviews(activeCourses.map((course) => course.id));
+  const pendingSuggestion = pendingPlans?.find((plan) => plan.key === selectedPlanKey) ?? pendingPlans?.[0] ?? null;
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -106,14 +109,14 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
     ? "No pudimos leer la oferta publicada; ubicamos las materias sólo por correlativas y créditos."
     : null;
 
-  const buildSuggestion = () => {
+  const buildSuggestions = () => {
     const pinned: Record<string, string> = {};
     for (const slot of slots) {
       for (const courseId of plan[slot.id] ?? []) {
         if (pinnedCourses.includes(courseId)) pinned[courseId] = slot.id;
       }
     }
-    return armarPlanSugerido({
+    return armarPlanesSugeridos({
       materias,
       progreso,
       slots,
@@ -127,9 +130,10 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
   };
 
   const handleSuggest = () => {
-    const suggestion = buildSuggestion();
-    if (suggestion.scheduledCount === 0) {
-      if (suggestion.unscheduled.length === 0 && suggestion.warnings.length === 0) {
+    const plans = buildSuggestions();
+    const suggestion = plans[0];
+    if (!suggestion || suggestion.scheduledCount === 0) {
+      if (!suggestion || (suggestion.unscheduled.length === 0 && suggestion.warnings.length === 0)) {
         setPlanFeedback({
           tone: "info",
           title: "No quedan materias pendientes",
@@ -148,18 +152,15 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
       }
       return;
     }
-    if (plannedIds.size > 0) {
-      setPendingSuggestion(suggestion);
-      return;
-    }
-    applySuggestion(suggestion);
+    setPendingPlans(plans);
+    setSelectedPlanKey(suggestion.key);
   };
 
   const applySuggestion = (suggestion: PlanSugeridoResult) => {
     const savedPreviousAsScenario = !scenario && plannedIds.size > 0;
     const keptPinnedCount = pinnedCourses.filter((id) => suggestion.scheduledIds.includes(id)).length;
     applyPlan(suggestion.plan);
-    setPendingSuggestion(null);
+    setPendingPlans(null);
     setMoveFeedback(null);
     const lines: string[] = [
       suggestion.minor
@@ -463,7 +464,10 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
 
         {activeCourses.length > 0 ? (
           <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <CommissionAutoToggle />
+            <div className="flex flex-wrap items-center gap-2">
+              <CommissionAutoToggle />
+              <CommissionCombinations />
+            </div>
             <p className="text-[11px] leading-5 text-slate-500">
               Recalculamos comisiones al agregar o quitar bloqueos, materias u horarios nuevos.
             </p>
@@ -810,43 +814,145 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
       </Modal>
 
       <Modal
-        open={pendingSuggestion !== null}
-        onClose={() => setPendingSuggestion(null)}
+        open={pendingPlans !== null}
+        onClose={() => setPendingPlans(null)}
         labelledBy="suggested-plan-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6"
+        className="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-3xl p-0"
       >
-        {pendingSuggestion ? (
-          <>
-            <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
-              <Sparkles className="size-5" aria-hidden="true" />
-            </span>
-            <h2 id="suggested-plan-title" className="text-xl font-semibold tracking-tight">Reemplazar tu planificación</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              La propuesta ubica <strong className="font-semibold text-slate-900">{pendingSuggestion.scheduledCount} {pendingSuggestion.scheduledCount === 1 ? "materia" : "materias"}</strong> en {pendingSuggestion.termCount} {pendingSuggestion.termCount === 1 ? "cuatrimestre" : "cuatrimestres"} ({pendingSuggestion.scheduledCredits} créditos).
-            </p>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              {plannedIds.size === 1
-                ? "Reemplaza la materia que tenés planificada."
-                : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`} Las materias fijadas se mantienen en su cuatrimestre y las comisiones fijadas no se cambian. Las comisiones se conservan para materias que quedan en el mismo cuatrimestre y el ajuste automático asigna el resto; tus bloqueos horarios no cambian. Guardamos tu plan actual como escenario para comparar. Podés deshacerlo después.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
+        {pendingPlans && pendingSuggestion ? (
+          <div className="flex max-h-[88dvh] flex-col">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800">
+              <div className="min-w-0">
+                <span className="mb-3 grid size-11 place-items-center rounded-2xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
+                  <Sparkles className="size-5" aria-hidden="true" />
+                </span>
+                <h2 id="suggested-plan-title" className="text-xl font-bold tracking-tight">Elegí tu plan sugerido</h2>
+                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  {pendingPlans.length} {pendingPlans.length === 1 ? "alternativa disponible" : "alternativas disponibles"} con correlativas, oferta, créditos y horarios compatibles.
+                </p>
+              </div>
               <button
                 type="button"
-                autoFocus
-                onClick={() => setPendingSuggestion(null)}
-                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
+                onClick={() => setPendingPlans(null)}
+                aria-label="Cerrar planes sugeridos"
+                className={`grid size-9 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${FOCUS}`}
               >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => applySuggestion(pendingSuggestion)}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                <Sparkles className="size-4" aria-hidden="true" /> Reemplazar planificación
+                <X className="size-4" aria-hidden="true" />
               </button>
             </div>
-          </>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              <div role="radiogroup" aria-label="Planes sugeridos" className="space-y-3">
+                {pendingPlans.map((planOption, index) => {
+                  const selected = planOption.key === selectedPlanKey;
+                  const hasIssues = planOption.warnings.length > 0 || planOption.unscheduled.length > 0;
+                  return (
+                    <div
+                      key={planOption.key}
+                      data-testid={`suggested-plan-${planOption.key}`}
+                      className={`rounded-xl border p-3 transition ${selected ? "border-blue-400 bg-blue-50/60 dark:border-blue-700 dark:bg-blue-950/40" : "border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/60"}`}
+                    >
+                      <label className="flex cursor-pointer items-start gap-3">
+                        <input
+                          type="radio"
+                          name="suggested-plan"
+                          value={planOption.key}
+                          checked={selected}
+                          onChange={() => setSelectedPlanKey(planOption.key)}
+                          autoFocus={index === 0}
+                          className="mt-0.5 size-4 shrink-0 accent-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-slate-950 dark:text-slate-100">{planOption.title}</span>
+                            {index === 0 ? (
+                              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                Recomendado
+                              </span>
+                            ) : null}
+                            {hasIssues ? (
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                                Revisar
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="mt-0.5 block text-xs leading-5 text-slate-600 dark:text-slate-300">{planOption.description}</span>
+                          <span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+                            {planOption.scheduledCount} {planOption.scheduledCount === 1 ? "materia" : "materias"} · {planOption.termCount} {planOption.termCount === 1 ? "cuatrimestre" : "cuatrimestres"} · {planOption.scheduledCredits} créditos
+                          </span>
+                        </span>
+                      </label>
+                      {selected ? (
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900/70">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Materias por cuatrimestre</p>
+                          <div className="mt-2 space-y-2">
+                            {planOption.slotIds.map((slotId) => {
+                              const ids = planOption.plan[slotId] ?? [];
+                              const credits = ids.reduce((total, id) => total + (courseMap.get(id)?.creditos ?? 0), 0);
+                              return (
+                                <div key={slotId}>
+                                  <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                    {slotLabel(slotId)} <span className="font-normal text-slate-500 dark:text-slate-400">· {credits} cr</span>
+                                  </p>
+                                  <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">
+                                    {ids.map((id) => courseName(id)).join(" · ")}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {planOption.unscheduled.length > 0 ? (
+                            <details className="mt-2">
+                              <summary className="cursor-pointer text-[11px] font-semibold text-amber-800 underline-offset-2 hover:underline dark:text-amber-300">
+                                Ver {planOption.unscheduled.length} {planOption.unscheduled.length === 1 ? "materia sin ubicar" : "materias sin ubicar"}
+                              </summary>
+                              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-5 text-amber-800 dark:text-amber-300">
+                                {describeUnscheduled(planOption).map((line) => <li key={line}>{line}</li>)}
+                              </ul>
+                            </details>
+                          ) : null}
+                          {planOption.warnings.length > 0 ? (
+                            <ul className="mt-2 list-disc space-y-0.5 pl-4 text-[11px] leading-5 text-amber-800 dark:text-amber-300">
+                              {planOption.warnings.map((line) => <li key={line}>{line}</li>)}
+                            </ul>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="border-t border-slate-200 p-5 dark:border-slate-800">
+              <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">
+                {plannedIds.size > 0 ? (
+                  <>
+                    {plannedIds.size === 1
+                      ? "Reemplaza la materia que tenés planificada."
+                      : `Reemplaza las ${plannedIds.size} materias que tenés planificadas.`}{" "}
+                    Las materias fijadas se mantienen en su cuatrimestre y las comisiones fijadas no se cambian. Las comisiones se conservan para materias que quedan en el mismo cuatrimestre y el ajuste automático asigna el resto; tus bloqueos horarios no cambian. Guardamos tu plan actual como escenario para comparar. Podés deshacerlo después.
+                  </>
+                ) : (
+                  "Elegí una distribución y aplicá el plan. Las comisiones se asignan automáticamente según tus bloqueos, cruces y traslados; podés deshacerlo después."
+                )}
+              </p>
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingPlans(null)}
+                  className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition hover:border-slate-400 hover:text-slate-950 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applySuggestion(pendingSuggestion)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  <Sparkles className="size-4" aria-hidden="true" /> {plannedIds.size > 0 ? "Reemplazar planificación" : "Usar este plan"}
+                </button>
+              </div>
+            </div>
+          </div>
         ) : null}
       </Modal>
 

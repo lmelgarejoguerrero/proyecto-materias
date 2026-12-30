@@ -78,7 +78,7 @@ test.describe("Materias y comisiones fijadas", () => {
     await expect.poll(async () => (await readPlanner(page)).materiasFijas).toEqual(["81.06"]);
 
     await page.getByRole("button", { name: /Armar plan sugerido/ }).first().click();
-    const confirm = page.getByRole("dialog", { name: "Reemplazar tu planificación" });
+    const confirm = page.getByRole("dialog", { name: "Elegí tu plan sugerido" });
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText("Las materias fijadas se mantienen en su cuatrimestre y las comisiones fijadas no se cambian.");
     await confirm.getByRole("button", { name: "Reemplazar planificación" }).click();

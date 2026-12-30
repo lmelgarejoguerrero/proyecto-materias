@@ -583,3 +583,74 @@ test("con la oferta real de CEITBA evita cruces en todos los cuatrimestres y res
   );
   assert.equal(firstFourthYear > lastThirdYear, true);
 });
+
+test("ofrece varias alternativas de plan sugerido válidas, distintas y sin cruces", () => {
+  const scheduleUtils = loadTypeScript("src/lib/scheduleUtils.ts");
+  const scheduler = loadTypeScript("src/lib/commissionScheduler.ts");
+  const fixture = JSON.parse(
+    readFileSync(new URL("../e2e/fixtures/horarios.json", import.meta.url), "utf8"),
+  );
+  const offerings = scheduleUtils.normalizeScheduleData(fixture);
+  const offeringFor = (courseId, year, period) => {
+    const exact = scheduleUtils.findOffering(offerings, courseId, year, period);
+    if (exact?.commissions.length) return exact;
+    return scheduleUtils.findReferenceOffering(offerings, courseId, year, period) ?? exact;
+  };
+  const plans = suggestion.armarPlanesSugeridos({
+    materias, progreso: {}, slots: SLOTS, startSlotId: "2026-2", minor: null,
+    offerings, maxTerms: 12,
+  });
+
+  assert.ok(plans.length >= 8);
+  assert.equal(plans[0].key, "equilibrado");
+  assert.equal(new Set(plans.map((plan) => plan.key)).size, plans.length);
+  const signatures = new Set(plans.map((plan) => JSON.stringify(
+    Object.entries(plan.plan).sort(([left], [right]) => left.localeCompare(right))
+      .map(([slotId, ids]) => [slotId, [...ids].sort()]),
+  )));
+  assert.equal(signatures.size, plans.length);
+
+  const complete = plans.filter((plan) => plan.warnings.length === 0 && plan.unscheduled.length === 0);
+  assert.ok(complete.length >= 4);
+  for (const plan of plans) {
+    assertValidPlan({ courses: materias, result: plan });
+    assert.ok(plan.scheduledCount >= 53, plan.key);
+    for (const [slotId, ids] of Object.entries(plan.plan)) {
+      assert.equal(ids.includes("11.83") && ids.includes("81.34"), false, `${plan.key} ${slotId}`);
+      const [year, period] = slotId.split("-").map(Number);
+      const rows = ids.map((courseId) => ({
+        courseId,
+        courseName: byId.get(courseId)?.nombre ?? courseId,
+        offering: offeringFor(courseId, year, period),
+      }));
+      const scheduled = scheduler.suggestCommissions({ rows });
+      assert.equal(scheduled.conflicts.length, 0, `${plan.key} ${slotId}: ${ids.join(", ")}`);
+    }
+    const slotIndex = new Map(plan.slotIds.map((slotId, index) => [slotId, index]));
+    const termOf = new Map();
+    for (const [slotId, ids] of Object.entries(plan.plan)) {
+      for (const id of ids) termOf.set(id, slotIndex.get(slotId));
+    }
+    const lastThirdYear = Math.max(
+      ...materias
+        .filter((item) => item.grupo === "obligatoria" && Math.ceil(item.cuatrimestre / 2) <= 3)
+        .map((item) => termOf.get(item.id) ?? -1),
+    );
+    const firstFourthYear = Math.min(
+      ...materias
+        .filter((item) => item.grupo === "obligatoria" && Math.ceil(item.cuatrimestre / 2) === 4)
+        .map((item) => termOf.get(item.id) ?? Number.POSITIVE_INFINITY),
+    );
+    assert.equal(firstFourthYear > lastThirdYear, true, plan.key);
+  }
+
+  const minorPlans = suggestion.armarPlanesSugeridos({
+    materias, progreso: {}, slots: SLOTS, startSlotId: "2026-2", minor: "tecnologia-datos",
+    offerings, maxTerms: 12,
+  });
+  assert.ok(minorPlans.length >= 8);
+  for (const plan of minorPlans) {
+    assert.equal(plan.minor, "tecnologia-datos");
+    assertValidPlan({ courses: materias, result: plan });
+  }
+});

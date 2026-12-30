@@ -51,6 +51,25 @@ export interface TermScheduleSuggestion {
   };
 }
 
+export interface CommissionCombination {
+  /** courseId → commissionId de una combinación sin cruces ni bloqueos. */
+  selections: Record<string, string>;
+  /** Cantidad de días con clases presenciales. */
+  days: number;
+  /** Minutos libres entre clases a lo largo de la semana. */
+  gapMinutes: number;
+  /** Comisiones elegidas que no tienen cupo disponible. */
+  noSeats: number;
+  /** Materias que cambian respecto de la selección actual. */
+  changed: number;
+}
+
+export interface CommissionCombinationsResult {
+  combinations: CommissionCombination[];
+  /** Hay más combinaciones además de las listadas (o la búsqueda se agotó por presupuesto). */
+  truncated: boolean;
+}
+
 export interface CommissionOptionAnnotation {
   recommended: boolean;
   block: boolean;
@@ -357,6 +376,104 @@ export function suggestCommissions(input: SchedulerInput): TermScheduleSuggestio
       gapMinutes,
       conflictFree: assigned === prepared.length && conflicts.length === 0 && blockOverlaps.length === 0,
     },
+  };
+}
+
+const DEFAULT_MAX_COMBINATIONS = 30;
+const MAX_COMBINATION_SEARCH_NODES = 120_000;
+
+/**
+ * Lista las mejores combinaciones de comisiones sin cruces de horario, traslados
+ * insuficientes ni superposición con bloqueos. Respeta las comisiones fijadas y
+ * ordena primero las más parecidas a la selección actual, con menos días, menos
+ * huecos y cupo disponible.
+ */
+export function listCommissionCombinations(
+  input: SchedulerInput,
+  limit = DEFAULT_MAX_COMBINATIONS,
+): CommissionCombinationsResult {
+  const blocks = (input.blocks ?? []).filter((block) => DAY_INDEX.has(block.day));
+  const current = input.forceBest ? {} : (input.current ?? {});
+  const prepared = prepareRows(input.rows, blocks, current);
+  const rows = prepared
+    .map((row) => {
+      const pinnedId = input.pinned?.[row.courseId];
+      const pinnedOption = pinnedId
+        ? row.options.find((option) => option.commission.id === pinnedId)
+        : undefined;
+      return { ...row, options: pinnedOption ? [pinnedOption] : row.options };
+    })
+    .sort((left, right) =>
+      left.options.length - right.options.length ||
+      left.courseId.localeCompare(right.courseId),
+    );
+  const maxResults = Math.min(100, Math.max(1, Math.floor(limit)));
+  if (rows.length === 0) return { combinations: [], truncated: false };
+
+  const chosen: PreparedOption[] = [];
+  const best: Array<{ selections: Record<string, string>; score: SearchTuple }> = [];
+  let found = 0;
+  let nodes = 0;
+  let budgetExhausted = false;
+
+  const search = (index: number, deviation: number) => {
+    if (nodes >= MAX_COMBINATION_SEARCH_NODES) {
+      budgetExhausted = true;
+      return;
+    }
+    nodes += 1;
+    if (index === rows.length) {
+      const { days, gapMinutes } = gapMinutesOf(chosen);
+      const score: SearchTuple = {
+        hard: 0,
+        deviation,
+        days,
+        gapMinutes,
+        noSeats: chosen.filter((option) => option.noSeats).length,
+      };
+      found += 1;
+      const item = {
+        selections: Object.fromEntries(chosen.map((option) => [option.courseId, option.commission.id])),
+        score,
+      };
+      if (best.length < maxResults) {
+        best.push(item);
+        best.sort((left, right) => compareTuple(left.score, right.score));
+      } else if (compareTuple(score, best[best.length - 1].score) < 0) {
+        best[best.length - 1] = item;
+        best.sort((left, right) => compareTuple(left.score, right.score));
+      }
+      return;
+    }
+    const row = rows[index];
+    for (const option of row.options) {
+      if (option.blockPenalty > 0) continue;
+      let compatible = true;
+      for (const previous of chosen) {
+        if (pairPenalty(option.meetings, previous.meetings) > 0) {
+          compatible = false;
+          break;
+        }
+      }
+      if (!compatible) continue;
+      chosen.push(option);
+      search(index + 1, deviation + deviationFor(option, current, input.priorityCourseId));
+      chosen.pop();
+      if (budgetExhausted) return;
+    }
+  };
+
+  search(0, 0);
+
+  return {
+    combinations: best.map(({ selections, score }) => ({
+      selections,
+      days: score.days,
+      gapMinutes: score.gapMinutes,
+      noSeats: score.noSeats,
+      changed: score.deviation,
+    })),
+    truncated: budgetExhausted || found > best.length,
   };
 }
 

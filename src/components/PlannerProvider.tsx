@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   annotateCommissionOptions,
+  listCommissionCombinations,
   suggestCommissions,
+  type CommissionCombinationsResult,
   type CommissionOptionAnnotation,
   type SchedulerRow,
 } from "@/lib/commissionScheduler";
@@ -99,6 +101,8 @@ interface PlannerContextValue {
   autoNotice: AutoNotice | null;
   setSlotAuto: (slotId: string, enabled: boolean) => void;
   optimizeActiveCommissions: () => "changed" | "same" | "unavailable";
+  getActiveCommissionCombinations: (limit?: number) => CommissionCombinationsResult;
+  applyCommissionCombination: (selections: Record<string, string>) => void;
   dismissAutoNotice: () => void;
   // Materias y comisiones fijadas
   pinnedCourses: string[];
@@ -874,6 +878,37 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     return "changed";
   };
 
+  const getActiveCommissionCombinations = useCallback((limit?: number): CommissionCombinationsResult => {
+    if (!activeSlot) return { combinations: [], truncated: false };
+    return listCommissionCombinations({
+      rows: activeSchedulerRows,
+      blocks: activeBlocks,
+      current: commissionSelections[activeSlotId] ?? {},
+      pinned: activePinnedMap,
+    }, limit);
+  }, [activeBlocks, activePinnedMap, activeSlot, activeSlotId, activeSchedulerRows, commissionSelections]);
+
+  const applyCommissionCombination = (selectionsForSlot: Record<string, string>) => {
+    if (!activeSlot) return;
+    const currentForSlot = commissionSelections[activeSlotId] ?? {};
+    const merged: Record<string, string> = { ...currentForSlot };
+    let changed = false;
+    for (const row of activeSchedulerRows) {
+      const nextId = selectionsForSlot[row.courseId];
+      if (!nextId) continue;
+      const valid = row.offering?.commissions.some((commission) => commission.id === nextId) ?? false;
+      if (!valid || merged[row.courseId] === nextId) continue;
+      merged[row.courseId] = nextId;
+      changed = true;
+    }
+    if (!changed) return;
+    recordHistory();
+    setCommissionSelections((current) => ({ ...current, [activeSlotId]: merged }));
+    setHasExplicitChanges(true);
+    setAutoNotice(null);
+    setError(null);
+  };
+
   const saveScenario = () => {
     setScenario({
       plan: clonePlan(plan),
@@ -930,6 +965,8 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     autoNotice,
     setSlotAuto,
     optimizeActiveCommissions,
+    getActiveCommissionCombinations,
+    applyCommissionCombination,
     dismissAutoNotice: () => setAutoNotice(null),
     pinnedCourses,
     pinnedCommissions,
