@@ -6,8 +6,11 @@ import {
   OBJETIVO_PROYECTO_FINAL,
   OBJETIVO_TECNOLOGIA,
 } from "@/data/minorsMetadata";
+import { hasConflictFreeSchedule } from "@/lib/commissionScheduler";
+import type { SchedulerRow } from "@/lib/commissionScheduler";
 import { checkPlannerEligibility, getCurrentPlannerTerm, isPlannerSlotId } from "@/lib/plannerUtils";
 import type { PlannerSlot } from "@/lib/plannerUtils";
+import { findOffering, findReferenceOffering } from "@/lib/scheduleUtils";
 import type { EstadoMateria, MateriaPlan, MinorTag, ProgresoMaterias } from "@/types/plan";
 import type { ScheduleOffering } from "@/types/schedule";
 
@@ -128,6 +131,43 @@ function publishedAvailability(offerings: ScheduleOffering[]): Map<string, Set<s
     byTerm.set(key, set);
   }
   return byTerm;
+}
+
+function offeringForSlot(
+  offerings: ScheduleOffering[],
+  courseId: string,
+  slot: PlannerSlot,
+): ScheduleOffering | undefined {
+  const exact = findOffering(offerings, courseId, slot.year, slot.period);
+  if (exact?.commissions.length) return exact;
+  const reference = findReferenceOffering(offerings, courseId, slot.year, slot.period);
+  return reference ?? exact;
+}
+
+function academicYear(course: MateriaPlan): number {
+  return Math.max(1, Math.ceil(course.cuatrimestre / 2));
+}
+
+/**
+ * Un año de la carrera no se adelanta mientras queden obligatorias de años
+ * anteriores sin aprobar al inicio del cuatrimestre (por ejemplo, una materia
+ * de 4° no se sugiere hasta terminar las obligatorias de 3°).
+ */
+function isEarlierRequiredYearComplete(
+  course: MateriaPlan,
+  requiredCourses: MateriaPlan[],
+  progressAtTermStart: ProgresoMaterias,
+): boolean {
+  if (course.grupo !== "obligatoria") return true;
+  const targetYear = academicYear(course);
+  if (targetYear < 4) return true;
+  return !requiredCourses.some((other) =>
+    other.grupo === "obligatoria" &&
+    academicYear(other) < targetYear &&
+    other.estadoOferta !== "inactiva" &&
+    progressAtTermStart[other.id] !== "aprobada" &&
+    progressAtTermStart[other.id] !== "regular"
+  );
 }
 
 function courseBuckets(course: MateriaPlan, minor: MinorTag | null): Bucket[] {
@@ -253,6 +293,10 @@ function deficitWarning(bucket: Bucket, missing: number, minor: MinorTag | null)
  * - Si hay oferta publicada para un cuatrimestre, sólo ubica materias de esa oferta.
  * - Nunca supera `maxCredits` por cuatrimestre ni `idealCredits` al elegir materias nuevas.
  * - Excluye oferta inactiva, materias ya aprobadas/regulares y electivas que no aportan a los objetivos.
+ * - Cuando hay comisiones conocidas (publicadas o de referencia), no arma cuatrimestres
+ *   con cruces de horario o traslados imposibles entre sedes.
+ * - No adelanta materias obligatorias de 4° año mientras queden obligatorias de años
+ *   anteriores sin aprobar o regular al inicio del cuatrimestre.
  */
 export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoResult {
   const {
@@ -357,6 +401,19 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
     const slot = termSlots[termIndex];
     const termIds: string[] = [];
     let termCredits = 0;
+    const progressAtTermStart: ProgresoMaterias = { ...projectedProgress };
+    const termScheduleRows = new Map<string, SchedulerRow>();
+    const scheduleRowFor = (courseId: string): SchedulerRow => {
+      const cached = termScheduleRows.get(courseId);
+      if (cached) return cached;
+      const row: SchedulerRow = {
+        courseId,
+        courseName: courseMap.get(courseId)?.nombre ?? courseId,
+        offering: offeringForSlot(offerings, courseId, slot),
+      };
+      termScheduleRows.set(courseId, row);
+      return row;
+    };
 
     const addToTerm = (course: MateriaPlan) => {
       termIds.push(course.id);
@@ -404,6 +461,8 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
       }
     }
 
+    const baseScheduleFeasible = hasConflictFreeSchedule(termIds.map(scheduleRowFor));
+
     const isBeforeStart = Boolean(validStart && slot.id < validStart);
     while (!isBeforeStart) {
       const coverage = calculateCoverage(courseMap, coverageIds, minor);
@@ -434,7 +493,13 @@ export function armarPlanSugerido(input: ArmarPlanSugeridoInput): PlanSugeridoRe
       }
 
       candidates.sort((left, right) => compareCandidates(dependentCount, left, right));
-      const next = candidates.find((candidate) => termCredits + candidate.course.creditos <= idealCredits);
+      const next = candidates.find((candidate) =>
+        termCredits + candidate.course.creditos <= idealCredits &&
+        (!candidate.required ||
+          isEarlierRequiredYearComplete(candidate.course, requiredCourses, progressAtTermStart)) &&
+        (!baseScheduleFeasible ||
+          hasConflictFreeSchedule([...termIds, candidate.course.id].map(scheduleRowFor)))
+      );
       if (!next) break;
       addToTerm(next.course);
     }

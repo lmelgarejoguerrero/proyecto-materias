@@ -453,3 +453,133 @@ test("las materias ya aprobadas no se repiten y desbloquean correlativas desde e
   assert.equal(result.scheduledCredits, 12);
   assertValidPlan({ courses, progreso: { A: "aprobada" }, result });
 });
+
+const meeting = (day, from, to, building = "SDR") => ({
+  day, classroom: "101", building, time_from: from, time_to: to,
+});
+
+const commission = (id, meetings) => ({
+  id, name: id, label: `Comisión ${id}`, meetings, availableSeats: null,
+});
+
+const offeringWith = (courseId, commissions, year = 2026, period = 2) => ({
+  ...offering(courseId, year, period),
+  commissions,
+});
+
+test("no junta en el mismo cuatrimestre materias cuyas comisiones se superponen inevitablemente", () => {
+  const courses = [course("A"), course("B")];
+  const offerings = [
+    offeringWith("A", [commission("A1", [meeting("TUESDAY", "19:00:00", "22:00:00", "SDF")])]),
+    offeringWith("B", [commission("B1", [meeting("TUESDAY", "19:00:00", "22:00:00", "SDF")])]),
+  ];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, offerings, idealCredits: 24, maxCredits: 30, maxTerms: 4,
+  });
+
+  assert.equal(result.scheduledCount, 2);
+  assert.equal(
+    Object.values(result.plan).some((ids) => ids.includes("A") && ids.includes("B")),
+    false,
+  );
+  assertValidPlan({ courses, result });
+});
+
+test("aprovecha comisiones alternativas y respeta el traslado entre sedes al elegir el cuatrimestre", () => {
+  const courses = [course("A"), course("B"), course("C")];
+  const offerings = [
+    offeringWith("A", [commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDF")])]),
+    offeringWith("B", [
+      commission("B1", [meeting("TUESDAY", "19:00:00", "22:00:00", "SDF")]),
+      commission("B2", [meeting("WEDNESDAY", "09:00:00", "11:00:00", "SDR")]),
+    ]),
+    offeringWith("C", [commission("C1", [meeting("MONDAY", "11:15:00", "13:00:00", "SDR")])]),
+  ];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, offerings, idealCredits: 24, maxCredits: 30, maxTerms: 4,
+  });
+
+  assert.equal(result.plan["2026-2"].includes("B"), true);
+  // C empieza 15 minutos después que A en otra sede y necesita 30 de traslado.
+  assert.equal(result.plan["2026-2"].includes("C"), false);
+  assert.equal(result.scheduledCount, 3);
+  assertValidPlan({ courses, result });
+});
+
+test("no adelanta materias obligatorias de 4° año mientras queden obligatorias de 3° sin terminar", () => {
+  const firstYear = ["A", "B", "C", "D", "E"].map((id) => course(id, { creditos: 6 }));
+  const third = course("T3", { creditos: 3, cuatrimestre: 6, creditosRequeridos: 30 });
+  const fourth = course("F4", { creditos: 3, cuatrimestre: 7 });
+  const courses = [...firstYear, third, fourth];
+  const result = suggestion.armarPlanSugerido({
+    materias: courses, progreso: {}, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, idealCredits: 30, maxCredits: 30, maxTerms: 4,
+  });
+
+  assert.deepEqual(result.plan["2026-2"].slice().sort(), firstYear.map((item) => item.id).sort());
+  assert.deepEqual(result.plan["2027-1"], ["T3"]);
+  assert.deepEqual(result.plan["2027-2"], ["F4"]);
+  assertValidPlan({ courses, result, idealCredits: 30, maxCredits: 30 });
+
+  const alreadyDone = suggestion.armarPlanSugerido({
+    materias: [fourth], progreso: { T3: "aprobada" }, slots: SLOTS, startSlotId: "2026-2",
+    minor: null, maxTerms: 2,
+  });
+  assert.deepEqual(alreadyDone.plan["2026-2"], ["F4"]);
+});
+
+test("con la oferta real de CEITBA evita cruces en todos los cuatrimestres y respeta el orden de años", () => {
+  const scheduleUtils = loadTypeScript("src/lib/scheduleUtils.ts");
+  const scheduler = loadTypeScript("src/lib/commissionScheduler.ts");
+  const fixture = JSON.parse(
+    readFileSync(new URL("../e2e/fixtures/horarios.json", import.meta.url), "utf8"),
+  );
+  const offerings = scheduleUtils.normalizeScheduleData(fixture);
+  const result = suggestion.armarPlanSugerido({
+    materias, progreso: {}, slots: SLOTS, startSlotId: "2026-2", minor: null,
+    offerings, maxTerms: 12,
+  });
+
+  assert.equal(result.termCount, 8);
+  assert.equal(result.scheduledCount, 53);
+  assert.equal(result.scheduledCredits, 192);
+  assert.deepEqual(result.unscheduled, []);
+  assert.deepEqual(result.warnings, []);
+
+  const offeringFor = (courseId, year, period) => {
+    const exact = scheduleUtils.findOffering(offerings, courseId, year, period);
+    if (exact?.commissions.length) return exact;
+    return scheduleUtils.findReferenceOffering(offerings, courseId, year, period) ?? exact;
+  };
+
+  for (const [slotId, ids] of Object.entries(result.plan)) {
+    const [year, period] = slotId.split("-").map(Number);
+    const rows = ids.map((courseId) => ({
+      courseId,
+      courseName: byId.get(courseId)?.nombre ?? courseId,
+      offering: offeringFor(courseId, year, period),
+    }));
+    const suggested = scheduler.suggestCommissions({ rows });
+    assert.equal(suggested.conflicts.length, 0, `${slotId}: ${ids.join(", ")}`);
+    assert.equal(ids.includes("11.83") && ids.includes("81.34"), false, slotId);
+  }
+
+  const slotIndex = new Map(result.slotIds.map((slotId, index) => [slotId, index]));
+  const termOf = new Map();
+  for (const [slotId, ids] of Object.entries(result.plan)) {
+    for (const id of ids) termOf.set(id, slotIndex.get(slotId));
+  }
+  const lastThirdYear = Math.max(
+    ...materias
+      .filter((item) => item.grupo === "obligatoria" && Math.ceil(item.cuatrimestre / 2) <= 3)
+      .map((item) => termOf.get(item.id) ?? -1),
+  );
+  const firstFourthYear = Math.min(
+    ...materias
+      .filter((item) => item.grupo === "obligatoria" && Math.ceil(item.cuatrimestre / 2) === 4)
+      .map((item) => termOf.get(item.id) ?? Number.POSITIVE_INFINITY),
+  );
+  assert.equal(firstFourthYear > lastThirdYear, true);
+});

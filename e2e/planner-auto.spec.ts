@@ -39,6 +39,11 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
     expect(stored.version).toBe(3);
     expect(Object.keys(stored.planificador)).toHaveLength(8);
     expect(stored.planificador["2026-2"]).toHaveLength(6);
+    expect(
+      Object.values(stored.planificador).some(
+        (ids) => ids.includes("11.83") && ids.includes("81.34"),
+      ),
+    ).toBe(false);
     expect(stored.comisiones["2026-2"]?.["71.20"]).toContain("A|TUESDAY|17:00");
     expect(stored.sinAuto).toBeUndefined();
     expect(stored.slotActivoId).toBe("2026-2");

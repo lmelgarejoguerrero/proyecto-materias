@@ -261,3 +261,40 @@ test("anota y ordena las opciones según bloqueos, cruces y sugerencia", () => {
   assert.equal(sorted[0].id, "B3");
   assert.deepEqual(new Set(sorted.slice(1).map((item) => item.id)), new Set(["B1", "B2"]));
 });
+
+test("indica si las materias tienen alguna combinación de comisiones sin cruces", () => {
+  const conflicting = [
+    row("A", [commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00")])]),
+    row("B", [commission("B1", [meeting("MONDAY", "10:00:00", "12:00:00")])]),
+  ];
+  assert.equal(scheduler.hasConflictFreeSchedule(conflicting), false);
+  assert.equal(scheduler.hasConflictFreeSchedule([conflicting[0]]), true);
+  assert.equal(scheduler.hasConflictFreeSchedule([]), true);
+
+  const withEmptyOffering = [
+    ...conflicting,
+    { courseId: "C", courseName: "C", offering: offering("C", []) },
+  ];
+  assert.equal(scheduler.hasConflictFreeSchedule(withEmptyOffering), false);
+
+  const avoidable = [
+    conflicting[0],
+    row("D", [
+      commission("D1", [meeting("WEDNESDAY", "09:00:00", "11:00:00")]),
+      commission("D2", [meeting("MONDAY", "10:00:00", "12:00:00")]),
+    ]),
+  ];
+  assert.equal(scheduler.hasConflictFreeSchedule(avoidable), true);
+});
+
+test("considera el traslado entre sedes y las actividades asincrónicas al evaluar compatibilidad", () => {
+  const base = row("A", [commission("A1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDF")])]);
+  const tooShort = row("B", [commission("B1", [meeting("MONDAY", "11:15:00", "13:00:00", "SDR")])]);
+  const enough = row("C", [commission("C1", [meeting("MONDAY", "11:30:00", "13:00:00", "SDR")])]);
+  assert.equal(scheduler.hasConflictFreeSchedule([base, tooShort]), false);
+  assert.equal(scheduler.hasConflictFreeSchedule([base, enough]), true);
+
+  const asyncOnly = row("D", [commission("D1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDR", "Asincrónica")])]);
+  const inPerson = row("E", [commission("E1", [meeting("MONDAY", "09:00:00", "11:00:00", "SDR", "101")])]);
+  assert.equal(scheduler.hasConflictFreeSchedule([asyncOnly, inPerson]), true);
+});

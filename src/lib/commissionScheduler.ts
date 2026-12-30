@@ -387,6 +387,63 @@ function buildCommissionEvents(
   return events;
 }
 
+/**
+ * Comprueba si las materias indicadas tienen al menos una combinación de comisiones
+ * sin cruces de horario ni traslados insuficientes entre sedes.
+ * Las materias sin comisiones publicadas no restringen la búsqueda.
+ */
+export function hasConflictFreeSchedule(rows: SchedulerRow[]): boolean {
+  const optionsByRow = rows
+    .map((row) => {
+      const commissions = row.offering?.commissions ?? [];
+      if (commissions.length === 0) return null;
+      const seen = new Set<string>();
+      const meetingsList: CeitbaScheduleMeeting[][] = [];
+      for (const commission of commissions) {
+        const meetings = validSyncMeetings(
+          Array.isArray(commission.meetings) ? commission.meetings : [],
+        );
+        const signature = meetings
+          .map((meeting) =>
+            [meeting.day, meeting.time_from, meeting.time_to, meeting.building, meeting.classroom].join("|"),
+          )
+          .sort()
+          .join(";");
+        if (seen.has(signature)) continue;
+        seen.add(signature);
+        meetingsList.push(meetings);
+      }
+      return { courseId: row.courseId, meetingsList };
+    })
+    .filter((row): row is { courseId: string; meetingsList: CeitbaScheduleMeeting[][] } => row !== null)
+    .sort((left, right) =>
+      left.meetingsList.length - right.meetingsList.length ||
+      left.courseId.localeCompare(right.courseId),
+    );
+
+  const chosen: CeitbaScheduleMeeting[][] = [];
+
+  const search = (index: number): boolean => {
+    if (index === optionsByRow.length) return true;
+    for (const meetings of optionsByRow[index].meetingsList) {
+      let compatible = true;
+      for (const previous of chosen) {
+        if (pairPenalty(meetings, previous) > 0) {
+          compatible = false;
+          break;
+        }
+      }
+      if (!compatible) continue;
+      chosen.push(meetings);
+      if (search(index + 1)) return true;
+      chosen.pop();
+    }
+    return false;
+  };
+
+  return search(0);
+}
+
 export interface OptionIssue {
   block: boolean;
   overlapsWith: string[];
