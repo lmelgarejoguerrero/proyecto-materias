@@ -46,6 +46,26 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
     await expect(page.getByRole("switch", { name: /Ajuste automático/ })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("después del fin de clases el plan sugerido arranca en el cuatrimestre siguiente", async ({ page }) => {
+    // 28/12/2026: el 2° cuatrimestre de 2026 ya terminó (las clases van hasta el 30/11).
+    await page.clock.setFixedTime(new Date(2026, 11, 28, 12, 0, 0));
+    await page.goto("/#planificar");
+    await expect(page.getByTestId("term-2027-1")).toBeVisible();
+    await suggestPlanFromPlanner(page);
+
+    const suggestion = page.getByRole("status").filter({ hasText: "Plan sugerido listo" });
+    await expect(suggestion).toBeVisible();
+    await expect(page.getByTestId("term-2027-1")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("term-2026-2")).toHaveCount(0);
+
+    const stored = await readPlanner(page);
+    expect(Object.keys(stored.planificador)).not.toContain("2026-2");
+    expect(Object.keys(stored.planificador).sort()[0]).toBe("2027-1");
+    expect(stored.planificador["2027-1"]).toContain("81.06");
+    expect(stored.planificador["2027-1"].length).toBeGreaterThanOrEqual(6);
+    expect(stored.slotActivoId).toBe("2027-1");
+  });
+
   test("recalcula comisiones al crear un bloqueo, se pausa y retoma el ajuste, y persiste al recargar", async ({ page }) => {
     await page.goto("/#planificar");
     await suggestPlanFromPlanner(page);

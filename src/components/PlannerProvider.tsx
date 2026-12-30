@@ -8,7 +8,7 @@ import {
   type CommissionOptionAnnotation,
   type SchedulerRow,
 } from "@/lib/commissionScheduler";
-import { isPlannerSlotId, isValidPlannerBlock, parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
+import { getCurrentPlannerTerm, isPlannerSlotId, isValidPlannerBlock, parsePlannerStorage, projectPlannerEligibility, restorePlannerSlots } from "@/lib/plannerUtils";
 import type { PlannerEligibility, PlannerSlot, PlannerStorage } from "@/lib/plannerUtils";
 import { findOffering, findReferenceOffering, normalizeScheduleData } from "@/lib/scheduleUtils";
 import type { MateriaPlan, ProgresoMaterias } from "@/types/plan";
@@ -132,11 +132,9 @@ interface PlannerContextValue {
 const PlannerContext = createContext<PlannerContextValue | null>(null);
 
 function createSlots(count = 6): PlannerSlot[] {
-  const today = new Date();
-  let year = today.getFullYear();
-  const month = today.getMonth() + 1;
-  const periodOneIsActive = month < 7 || (month === 7 && today.getDate() <= 25);
-  let period: AcademicPeriod = periodOneIsActive ? 1 : 2;
+  const start = getCurrentPlannerTerm();
+  let year = start.year;
+  let period: AcademicPeriod = start.period;
 
   return Array.from({ length: count }, (_, index) => {
     if (index > 0) {

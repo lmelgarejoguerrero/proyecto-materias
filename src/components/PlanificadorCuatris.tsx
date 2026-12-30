@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarRange, GripVertical, Plus, Search, Sparkles, TrendingUp, Trash2 } from "lucide-react";
 
+import { getCurrentPlannerTerm } from "@/lib/plannerUtils";
 import type { EstadoMateria, MateriaPlan, ProgresoMaterias } from "@/types/plan";
 
 const STORAGE_PLANNER_KEY = "tablero-materias:planificador:v1";
@@ -37,13 +38,9 @@ interface PlanificadorCuatrisProps {
 }
 
 function generarSlotsPlanificador(cantidad = 8): SlotPlanificador[] {
-  const hoy = new Date();
-  let year = hoy.getFullYear();
-  let period: 1 | 2 = hoy.getMonth() + 1 <= 7 ? 2 : 1;
-
-  if (hoy.getMonth() + 1 > 7) {
-    year += 1;
-  }
+  const start = getCurrentPlannerTerm();
+  let year = start.year;
+  let period: 1 | 2 = start.period;
 
   return Array.from({ length: cantidad }, (_, index) => {
     if (index > 0) {

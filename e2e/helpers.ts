@@ -38,10 +38,17 @@ export async function mockSchedules(page: Page) {
 }
 
 /**
+ * Fecha fija de las pruebas: 15/09/2026, dentro del 2° cuatrimestre de 2026.
+ * Así los cuatrimestres esperados no dependen del día en que se corran.
+ */
+export const E2E_NOW = new Date(2026, 8, 15, 12, 0, 0);
+
+/**
  * Siembra localStorage una sola vez por contexto de navegador.
  * El marcador evita pisar los cambios del usuario después de recargar.
  */
 export async function seedStorage(page: Page, options: SeedOptions) {
+  await page.clock.setFixedTime(E2E_NOW);
   await page.addInitScript((seed) => {
     if (localStorage.getItem("__e2e_seeded__") === "1") return;
     if (seed.progress !== undefined) {

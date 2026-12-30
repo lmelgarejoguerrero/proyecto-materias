@@ -6,7 +6,7 @@ import {
   OBJETIVO_PROYECTO_FINAL,
   OBJETIVO_TECNOLOGIA,
 } from "@/data/minorsMetadata";
-import { checkPlannerEligibility, isPlannerSlotId } from "@/lib/plannerUtils";
+import { checkPlannerEligibility, getCurrentPlannerTerm, isPlannerSlotId } from "@/lib/plannerUtils";
 import type { PlannerSlot } from "@/lib/plannerUtils";
 import type { EstadoMateria, MateriaPlan, MinorTag, ProgresoMaterias } from "@/types/plan";
 import type { ScheduleOffering } from "@/types/schedule";
@@ -98,11 +98,7 @@ function nextSlot(slot: PlannerSlot): PlannerSlot {
 }
 
 function currentSlot(): PlannerSlot {
-  const today = new Date();
-  const periodOneIsActive = today.getMonth() + 1 < 7 || (today.getMonth() + 1 === 7 && today.getDate() <= 25);
-  const year = today.getFullYear();
-  const period: 1 | 2 = periodOneIsActive ? 1 : 2;
-  return slotFromId(`${year}-${period}`);
+  return slotFromId(getCurrentPlannerTerm().id);
 }
 
 function buildTermSlots(existing: PlannerSlot[], startSlotId: string | undefined, maxTerms: number): PlannerSlot[] {

@@ -295,3 +295,13 @@ test("saved active or commission-only terms also remain available in chronologic
   assert.deepEqual(slots.map((slot) => slot.id), ["2024-1", "2025-1", "2026-2"]);
   assert.equal(slots[0].label, "1° cuatrimestre de 2024");
 });
+
+test("el cuatrimestre a planificar avanza cuando terminan las clases", () => {
+  const term = (year, month, day) => planner.getCurrentPlannerTerm(new Date(year, month - 1, day));
+  assert.deepEqual(term(2026, 1, 1), { id: "2026-1", year: 2026, period: 1 });
+  assert.deepEqual(term(2026, 6, 30), { id: "2026-1", year: 2026, period: 1 });
+  assert.deepEqual(term(2026, 7, 1), { id: "2026-2", year: 2026, period: 2 });
+  assert.deepEqual(term(2026, 11, 30), { id: "2026-2", year: 2026, period: 2 });
+  assert.deepEqual(term(2026, 12, 1), { id: "2027-1", year: 2027, period: 1 });
+  assert.deepEqual(term(2026, 12, 28), { id: "2027-1", year: 2027, period: 1 });
+});

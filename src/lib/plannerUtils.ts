@@ -51,6 +51,25 @@ export function isPlannerSlotId(id: string): boolean {
   return /^(?:19|20|21)\d{2}-[12]$/.test(id);
 }
 
+export interface PlannerTerm {
+  id: string;
+  year: number;
+  period: 1 | 2;
+}
+
+/**
+ * Cuatrimestre que corresponde planificar según la fecha.
+ * Las clases terminan el 30/6 y el 30/11; desde el día siguiente se planifica
+ * el cuatrimestre siguiente (por eso en diciembre ya se arranca en el año próximo).
+ */
+export function getCurrentPlannerTerm(today: Date = new Date()): PlannerTerm {
+  const year = today.getFullYear();
+  const month = today.getMonth() + 1;
+  if (month <= 6) return { id: `${year}-1`, year, period: 1 };
+  if (month <= 11) return { id: `${year}-2`, year, period: 2 };
+  return { id: `${year + 1}-1`, year: year + 1, period: 1 };
+}
+
 export function parsePlannerStorage(raw: string | null): PlannerStorage | null {
   if (raw === null) return { plan: {}, commissions: {}, blocks: {} };
   try {
