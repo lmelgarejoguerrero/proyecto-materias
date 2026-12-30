@@ -197,6 +197,8 @@ interface Candidate {
   gain: number;
   waste: number;
   minorTagged: boolean;
+  /** Créditos que aporta al minor elegido mientras todavía le faltan créditos. */
+  minorPriority: number;
 }
 
 function statusOf(progreso: ProgresoMaterias, courseId: string): EstadoMateria {
@@ -360,14 +362,18 @@ function activeDeficits(coverage: Coverage, targets: Coverage, minor: MinorTag |
 function usefulness(course: MateriaPlan, coverage: Coverage, targets: Coverage, minor: MinorTag | null) {
   let gain = 0;
   let waste = 0;
+  let minorPriority = 0;
   for (const bucket of courseBuckets(course, minor)) {
     const current = coverage[bucket];
     const target = targets[bucket];
     const missing = Math.max(0, target - current);
     gain += Math.min(course.creditos, missing);
-    if (current + course.creditos > target) waste += current + course.creditos - target;
+    if (bucket === "minor") minorPriority = Math.min(course.creditos, missing);
+    const before = Math.max(0, current - target);
+    const after = Math.max(0, current + course.creditos - target);
+    waste += after - before;
   }
-  return { gain, waste };
+  return { gain, waste, minorPriority };
 }
 
 function hasDeficit(deficits: Partial<Record<Bucket, number>>): boolean {
@@ -416,6 +422,7 @@ function compareCandidates(
     if (left.course.creditos !== right.course.creditos) return right.course.creditos - left.course.creditos;
     return left.course.id.localeCompare(right.course.id);
   }
+  if (left.minorPriority !== right.minorPriority) return right.minorPriority - left.minorPriority;
   if (left.waste !== right.waste) return left.waste - right.waste;
   if (left.minorTagged !== right.minorTagged) return left.minorTagged ? -1 : 1;
   if (strategy.electiveOrder === "creditos-desc" || strategy.electiveOrder === "creditos-asc") {
@@ -633,7 +640,7 @@ function buildSuggestedPlan(
         if (course.estadoOferta === "inactiva") continue;
         if (!isOfferedInTerm(course, slot, availabilityByTerm)) continue;
         if (!checkPlannerEligibility(course, projectedProgress, creditsAtTermStart).ready) continue;
-        candidates.push({ course, required: true, gain: 0, waste: 0, minorTagged: false });
+        candidates.push({ course, required: true, gain: 0, waste: 0, minorTagged: false, minorPriority: 0 });
       }
 
       for (const course of electiveCourses) {
@@ -641,14 +648,15 @@ function buildSuggestedPlan(
         if (course.estadoOferta === "inactiva") continue;
         if (!isOfferedInTerm(course, slot, availabilityByTerm)) continue;
         if (!checkPlannerEligibility(course, projectedProgress, creditsAtTermStart).ready) continue;
-        const { gain, waste } = usefulness(course, coverage, targets, minor);
-        if (gain <= 0 || waste > 0) continue;
+        const { gain, waste, minorPriority } = usefulness(course, coverage, targets, minor);
+        if (gain <= 0) continue;
         candidates.push({
           course,
           required: false,
           gain,
           waste,
           minorTagged: Boolean(minor && (course.minorTags ?? []).includes(minor)),
+          minorPriority,
         });
       }
 

@@ -654,3 +654,59 @@ test("ofrece varias alternativas de plan sugerido válidas, distintas y sin cruc
     assertValidPlan({ courses: materias, result: plan });
   }
 });
+
+test("prioriza completar el minor aunque otras electivas ya cubran sus objetivos", () => {
+  const active = materias.filter((item) => item.estadoOferta !== "inactiva");
+  const electivas = active.filter((item) =>
+    item.grupo === "electiva-gestion" || item.grupo === "electiva-sistemas-tecnologia",
+  );
+  const minor = "innovacion-empresarial";
+  const minorCourses = electivas.filter((item) => (item.minorTags ?? []).includes(minor));
+  const pendingMinorId = "81.23";
+  assert.ok(minorCourses.some((item) => item.id === pendingMinorId));
+  assert.equal(
+    minorCourses.filter((item) => item.id !== pendingMinorId).reduce((total, item) => total + item.creditos, 0),
+    24,
+  );
+
+  const progreso = {};
+  for (const item of active) {
+    if (item.grupo === "obligatoria" || item.grupo === "skills-complementarias") progreso[item.id] = "aprobada";
+  }
+  const project = active.find((item) => item.grupo === "electiva-proyecto-final" && item.creditos >= 3);
+  progreso[project.id] = "aprobada";
+  for (const item of minorCourses) {
+    if (item.id !== pendingMinorId) progreso[item.id] = "aprobada";
+  }
+  const nonMinor = electivas.filter((item) => !(item.minorTags ?? []).includes(minor));
+  let libreCredits = 0;
+  for (const item of nonMinor.filter((course) =>
+    course.grupo === "electiva-sistemas-tecnologia" && course.creditos === 3,
+  )) {
+    if (libreCredits >= 27) break;
+    progreso[item.id] = "aprobada";
+    libreCredits += item.creditos;
+  }
+  for (const item of nonMinor.filter((course) =>
+    course.grupo === "electiva-gestion" && course.creditos === 3,
+  )) {
+    if (libreCredits >= 30) break;
+    progreso[item.id] = "aprobada";
+    libreCredits += item.creditos;
+  }
+
+  const input = {
+    materias, progreso, slots: SLOTS, startSlotId: "2026-2", minor, maxTerms: 12,
+  };
+  const alternatives = suggestion.armarPlanesSugeridos(input);
+  assert.ok(alternatives.length >= 2);
+  for (const plan of alternatives) {
+    assert.equal(plan.scheduledIds.includes(pendingMinorId), true, plan.key);
+    assert.deepEqual(plan.warnings, [], plan.key);
+    const minorCredits = [...plan.scheduledIds, ...Object.keys(progreso)]
+      .filter((id) => progreso[id] === "aprobada" || plan.scheduledIds.includes(id))
+      .filter((id) => (byId.get(id)?.minorTags ?? []).includes(minor))
+      .reduce((total, id) => total + (byId.get(id)?.creditos ?? 0), 0);
+    assert.equal(minorCredits, 27, plan.key);
+  }
+});
