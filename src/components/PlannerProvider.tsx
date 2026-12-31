@@ -78,6 +78,7 @@ interface PlannerContextValue {
   activeScheduleRows: PlannerScheduleRow[];
   activeEvents: PlannerScheduleEvent[];
   activeBlocks: ScheduleBlock[];
+  blocks: Record<string, ScheduleBlock[]>;
   selectedScheduleCount: number;
   selectedReferenceCount: number;
   activeCredits: number;
@@ -103,6 +104,10 @@ interface PlannerContextValue {
   optimizeActiveCommissions: () => "changed" | "same" | "unavailable";
   getActiveCommissionCombinations: (limit?: number) => CommissionCombinationsResult;
   applyCommissionCombination: (selections: Record<string, string>) => void;
+  applyCoordinatedCommissions: (
+    selections: Record<string, string>,
+    pinCourseIds?: string[],
+  ) => { changed: number; pinned: number };
   dismissAutoNotice: () => void;
   // Materias y comisiones fijadas
   pinnedCourses: string[];
@@ -909,6 +914,44 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     setError(null);
   };
 
+  const applyCoordinatedCommissions = (
+    selectionsForSlot: Record<string, string>,
+    pinCourseIds?: string[],
+  ) => {
+    if (!activeSlot) return { changed: 0, pinned: 0 };
+    const currentForSlot = commissionSelections[activeSlotId] ?? {};
+    const merged: Record<string, string> = { ...currentForSlot };
+    const pinSet = new Set(pinCourseIds ?? Object.keys(selectionsForSlot));
+    const validSelections: Record<string, string> = {};
+    const toPin: string[] = [];
+    for (const row of activeScheduleRows) {
+      const nextId = selectionsForSlot[row.course.id];
+      if (!nextId) continue;
+      const valid = row.offering?.commissions.some((commission) => commission.id === nextId) ?? false;
+      if (!valid) continue;
+      validSelections[row.course.id] = nextId;
+      if (pinSet.has(row.course.id)) toPin.push(row.course.id);
+      merged[row.course.id] = nextId;
+    }
+    const changed = Object.entries(validSelections).filter(
+      ([courseId, nextId]) => currentForSlot[courseId] !== nextId,
+    ).length;
+    const newPins = toPin.filter((id) => !pinnedCommissions.includes(id));
+    if (changed === 0 && newPins.length === 0) return { changed: 0, pinned: 0 };
+    recordHistory();
+    setCommissionSelections((current) => ({ ...current, [activeSlotId]: merged }));
+    setPinnedCommissions((current) => {
+      const next = new Set(current);
+      for (const id of toPin) next.add(id);
+      return [...next];
+    });
+    setHasExplicitChanges(true);
+    setAutoNotice(null);
+    setError(null);
+    priorityRef.current = null;
+    return { changed, pinned: toPin.length };
+  };
+
   const saveScenario = () => {
     setScenario({
       plan: clonePlan(plan),
@@ -955,7 +998,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
 
   const value: PlannerContextValue = {
     materias, progreso, courseMap, slots, currentSlotId, hydrated, activeSlotId, activeSlot,
-    activeCourses, activeScheduleRows, activeEvents, activeBlocks, selectedScheduleCount, selectedReferenceCount,
+    activeCourses, activeScheduleRows, activeEvents, activeBlocks, blocks, selectedScheduleCount, selectedReferenceCount,
     activeCredits, creditsBySlot, totals, plannedIds, eligibility, plan, commissionSelections, offerings,
     canUndoApplyPlan: undoApplyAvailable,
     scheduleLoading, scheduleError, storageError, error, lastRemoved,
@@ -967,6 +1010,7 @@ export function PlannerProvider({ materias, progreso, children }: PlannerProvide
     optimizeActiveCommissions,
     getActiveCommissionCombinations,
     applyCommissionCombination,
+    applyCoordinatedCommissions,
     dismissAutoNotice: () => setAutoNotice(null),
     pinnedCourses,
     pinnedCommissions,

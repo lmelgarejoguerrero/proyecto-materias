@@ -70,6 +70,50 @@ export interface CommissionCombinationsResult {
   truncated: boolean;
 }
 
+export interface JointSchedulerInput {
+  myRows: SchedulerRow[];
+  myBlocks?: ScheduleBlock[];
+  myCurrent?: Record<string, string>;
+  myPinned?: Record<string, string>;
+  /** Si es true, las materias no compartidas se pueden reacomodar alrededor de las compartidas. */
+  myAuto?: boolean;
+  friendRows: SchedulerRow[];
+  friendBlocks?: ScheduleBlock[];
+  friendCurrent?: Record<string, string>;
+  sharedCourseIds: string[];
+}
+
+export interface JointSharedSuggestion {
+  courseId: string;
+  suggestedCommissionId: string | null;
+  myCurrent: string | null;
+  friendCurrent: string | null;
+  paired: boolean;
+  myChanged: boolean;
+  friendChanged: boolean;
+  reason: "no-common" | "pinned-unavailable" | null;
+}
+
+export interface JointScheduleSuggestion {
+  mySelections: Record<string, string>;
+  friendSelections: Record<string, string>;
+  shared: JointSharedSuggestion[];
+  myConflicts: ScheduleConflict[];
+  myBlockOverlaps: ScheduleBlockOverlap[];
+  friendConflicts: ScheduleConflict[];
+  friendBlockOverlaps: ScheduleBlockOverlap[];
+  metrics: {
+    sharedCount: number;
+    pairedCount: number;
+    myChanges: number;
+    friendChanges: number;
+    myConflictFree: boolean;
+    friendConflictFree: boolean;
+    bothConflictFree: boolean;
+    friendUnknownCommissions: number;
+  };
+}
+
 export interface CommissionOptionAnnotation {
   recommended: boolean;
   block: boolean;
@@ -118,6 +162,30 @@ interface SearchTuple {
   gapMinutes: number;
   noSeats: number;
 }
+
+interface JointOption extends PreparedOption {
+  friendBlockPenalty: number;
+  friendFixedPenalty: number;
+  friendDeviation: number;
+  /** La comisión se comparte con el amigo y cuenta también en su horario. */
+  pairedShared: boolean;
+}
+
+interface JointRow {
+  courseId: string;
+  courseName: string;
+  shared: boolean;
+  paired: boolean;
+  options: JointOption[];
+  unpairedReason: "no-common" | "pinned-unavailable" | null;
+}
+
+interface JointFixedGroup {
+  courseId: string;
+  meetings: CeitbaScheduleMeeting[];
+}
+
+const MAX_JOINT_SEARCH_NODES = 150_000;
 
 function validSyncMeetings(meetings: CeitbaScheduleMeeting[]): CeitbaScheduleMeeting[] {
   return meetings.filter((meeting) => isValidScheduleMeeting(meeting) && !isAsynchronousMeeting(meeting));
@@ -183,7 +251,9 @@ function countBits(mask: number): number {
   return count;
 }
 
-function gapMinutesOf(chosen: PreparedOption[]): { days: number; gapMinutes: number } {
+function gapMinutesOf(
+  chosen: Array<{ meetings: CeitbaScheduleMeeting[] }>,
+): { days: number; gapMinutes: number } {
   const byDay: Interval[][] = DAYS.map(() => []);
   let mask = 0;
   for (const option of chosen) {
@@ -474,6 +544,365 @@ export function listCommissionCombinations(
       changed: score.deviation,
     })),
     truncated: budgetExhausted || found > best.length,
+  };
+}
+
+/**
+ * Busca las comisiones compartidas con un amigo.
+ *
+ * Cada materia en común recibe una única comisión para ambos. Se minimizan, en orden:
+ * cruces/traslados/bloqueos en los dos horarios, cambios respecto de las comisiones
+ * actuales de cada uno, días de clase, huecos y comisiones sin cupo.
+ * Las materias no compartidas del amigo quedan fijas; las propias se reacomodan sólo
+ * si `myAuto` está activo (`true` por defecto).
+ */
+export function suggestJointCommissions(input: JointSchedulerInput): JointScheduleSuggestion {
+  const myBlocks = (input.myBlocks ?? []).filter((block) => DAY_INDEX.has(block.day));
+  const friendBlocks = (input.friendBlocks ?? []).filter((block) => DAY_INDEX.has(block.day));
+  const myCurrent = input.myCurrent ?? {};
+  const friendCurrent = input.friendCurrent ?? {};
+  const myPinned = input.myPinned ?? {};
+  const sharedIds = [...new Set(input.sharedCourseIds)];
+  const sharedSet = new Set(sharedIds);
+  const myAuto = input.myAuto !== false;
+  const friendRowById = new Map(input.friendRows.map((row) => [row.courseId, row]));
+  const jointRows: JointRow[] = [];
+
+  for (const row of input.myRows) {
+    const commissions = row.offering?.commissions ?? [];
+    if (commissions.length === 0) {
+      if (sharedSet.has(row.courseId)) {
+        jointRows.push({
+          courseId: row.courseId,
+          courseName: row.courseName,
+          shared: true,
+          paired: false,
+          options: [],
+          unpairedReason: "no-common",
+        });
+      }
+      continue;
+    }
+    const baseOptions: JointOption[] = commissions.map((commission, index) => {
+      const meetings = validSyncMeetings(commission.meetings);
+      return {
+        courseId: row.courseId,
+        courseName: row.courseName,
+        commission,
+        meetings,
+        blockPenalty: blockOverlapsBetween(meetings, myBlocks) * BLOCK_PENALTY,
+        daysMask: daysMaskOf(meetings),
+        noSeats: commission.availableSeats === 0,
+        index,
+        friendBlockPenalty: 0,
+        friendFixedPenalty: 0,
+        friendDeviation: 0,
+        pairedShared: false,
+      };
+    });
+
+    if (!sharedSet.has(row.courseId)) {
+      let options: JointOption[];
+      const pinnedId = myPinned[row.courseId];
+      const currentId = myCurrent[row.courseId];
+      if (!myAuto) {
+        const currentOption = currentId
+          ? baseOptions.find((option) => option.commission.id === currentId)
+          : undefined;
+        options = currentOption ? [currentOption] : [];
+      } else if (pinnedId) {
+        const pinnedOption = baseOptions.find((option) => option.commission.id === pinnedId);
+        options = pinnedOption ? [pinnedOption] : baseOptions;
+      } else {
+        options = [...baseOptions];
+      }
+      if (options.length === 0) continue;
+      options.sort((left, right) => {
+        if (left.blockPenalty !== right.blockPenalty) return left.blockPenalty - right.blockPenalty;
+        const leftCurrent = left.commission.id === currentId ? 0 : 1;
+        const rightCurrent = right.commission.id === currentId ? 0 : 1;
+        if (leftCurrent !== rightCurrent) return leftCurrent - rightCurrent;
+        if (left.noSeats !== right.noSeats) return Number(left.noSeats) - Number(right.noSeats);
+        return left.index - right.index;
+      });
+      jointRows.push({
+        courseId: row.courseId,
+        courseName: row.courseName,
+        shared: false,
+        paired: false,
+        options,
+        unpairedReason: null,
+      });
+      continue;
+    }
+
+    const friendRow = friendRowById.get(row.courseId);
+    const friendCommissions = friendRow?.offering?.commissions ?? [];
+    const friendAllowed = friendCommissions.length > 0
+      ? new Set(friendCommissions.map((commission) => commission.id))
+      : null;
+    const pinnedId = myPinned[row.courseId];
+    let paired = true;
+    let unpairedReason: JointRow["unpairedReason"] = null;
+    let options = baseOptions.filter((option) => !friendAllowed || friendAllowed.has(option.commission.id));
+
+    if (pinnedId) {
+      const pinnedMine = baseOptions.find((option) => option.commission.id === pinnedId);
+      if (pinnedMine) {
+        options = [pinnedMine];
+        if (friendAllowed && !friendAllowed.has(pinnedId)) {
+          paired = false;
+          unpairedReason = "pinned-unavailable";
+        }
+      }
+    }
+    if (options.length === 0) {
+      paired = false;
+      unpairedReason = "no-common";
+      const currentOption = baseOptions.find((option) => option.commission.id === myCurrent[row.courseId]);
+      options = currentOption ? [currentOption] : [];
+    }
+    if (options.length === 0) paired = false;
+    const friendCurrentId = friendCurrent[row.courseId];
+    for (const option of options) {
+      option.pairedShared = paired;
+      option.friendBlockPenalty = paired
+        ? blockOverlapsBetween(option.meetings, friendBlocks) * BLOCK_PENALTY
+        : 0;
+      option.friendDeviation = paired && friendCurrentId && friendCurrentId !== option.commission.id ? 1 : 0;
+    }
+    jointRows.push({
+      courseId: row.courseId,
+      courseName: row.courseName,
+      shared: true,
+      paired,
+      options,
+      unpairedReason,
+    });
+  }
+
+  const jointRowByCourse = new Map(jointRows.map((row) => [row.courseId, row]));
+  const pairedSharedIds = new Set(
+    jointRows.filter((row) => row.shared && row.paired).map((row) => row.courseId),
+  );
+  const friendFixed: JointFixedGroup[] = [];
+  let friendUnknownCommissions = 0;
+  for (const row of input.friendRows) {
+    if (sharedSet.has(row.courseId) && pairedSharedIds.has(row.courseId)) continue;
+    const selectedId = friendCurrent[row.courseId];
+    if (!selectedId) continue;
+    const commission = row.offering?.commissions.find((item) => item.id === selectedId);
+    if (!commission) {
+      friendUnknownCommissions += 1;
+      continue;
+    }
+    const meetings = validSyncMeetings(commission.meetings);
+    if (meetings.length === 0) continue;
+    friendFixed.push({ courseId: row.courseId, meetings });
+  }
+
+  let friendBaseHard = 0;
+  let friendFixedMask = 0;
+  for (let index = 0; index < friendFixed.length; index += 1) {
+    const current = friendFixed[index];
+    friendFixedMask |= daysMaskOf(current.meetings);
+    friendBaseHard += blockOverlapsBetween(current.meetings, friendBlocks) * BLOCK_PENALTY;
+    for (let previous = 0; previous < index; previous += 1) {
+      friendBaseHard += pairPenalty(current.meetings, friendFixed[previous].meetings);
+    }
+  }
+
+  for (const row of jointRows) {
+    if (!row.shared || !row.paired) continue;
+    const friendCurrentId = friendCurrent[row.courseId];
+    for (const option of row.options) {
+      let fixedPenalty = 0;
+      for (const group of friendFixed) fixedPenalty += pairPenalty(option.meetings, group.meetings);
+      option.friendFixedPenalty = fixedPenalty;
+    }
+    row.options.sort((left, right) => {
+      const leftBase = left.blockPenalty + left.friendBlockPenalty + left.friendFixedPenalty;
+      const rightBase = right.blockPenalty + right.friendBlockPenalty + right.friendFixedPenalty;
+      if (leftBase !== rightBase) return leftBase - rightBase;
+      const leftCurrent =
+        (left.commission.id === myCurrent[row.courseId] ? 0 : 1) +
+        (left.commission.id === friendCurrentId ? 0 : 1);
+      const rightCurrent =
+        (right.commission.id === myCurrent[row.courseId] ? 0 : 1) +
+        (right.commission.id === friendCurrentId ? 0 : 1);
+      if (leftCurrent !== rightCurrent) return leftCurrent - rightCurrent;
+      if (left.noSeats !== right.noSeats) return Number(left.noSeats) - Number(right.noSeats);
+      return left.index - right.index;
+    });
+  }
+
+  const decisionRows = jointRows
+    .filter((row) => row.options.length > 0)
+    .sort((left, right) =>
+      left.options.length - right.options.length || left.courseId.localeCompare(right.courseId),
+    );
+  const chosen: Array<JointOption | null> = decisionRows.map(() => null);
+  let bestScore: SearchTuple | null = null;
+  let bestChosen: Array<JointOption | null> = [];
+  let nodes = 0;
+
+  const evaluateLeaf = (
+    hard: number,
+    deviation: number,
+    myMask: number,
+    friendMask: number,
+    totalHard: number,
+  ) => {
+    const finalChosen = chosen.filter((option): option is JointOption => option !== null);
+    const pairedChosen = finalChosen.filter((option) => option.pairedShared);
+    const { gapMinutes: myGap } = gapMinutesOf(finalChosen);
+    const { gapMinutes: friendGap } = gapMinutesOf([...pairedChosen, ...friendFixed]);
+    const score: SearchTuple = {
+      hard: totalHard,
+      deviation,
+      days: countBits(myMask) + countBits(friendMask | friendFixedMask),
+      gapMinutes: myGap + friendGap,
+      noSeats: finalChosen.filter((option) => option.noSeats).length,
+    };
+    if (!bestScore || compareTuple(score, bestScore) < 0) {
+      bestScore = score;
+      bestChosen = chosen.map((option) => option);
+    }
+  };
+
+  const search = (
+    index: number,
+    hard: number,
+    deviation: number,
+    myMask: number,
+    friendMask: number,
+  ) => {
+    if (nodes >= MAX_JOINT_SEARCH_NODES) return;
+    nodes += 1;
+    const totalHard = friendBaseHard + hard;
+    const partialDays = countBits(myMask) + countBits(friendMask | friendFixedMask);
+    if (bestScore) {
+      if (
+        totalHard > bestScore.hard ||
+        (totalHard === bestScore.hard && deviation > bestScore.deviation) ||
+        (totalHard === bestScore.hard &&
+          deviation === bestScore.deviation &&
+          partialDays > bestScore.days)
+      ) {
+        return;
+      }
+    }
+    if (index === decisionRows.length) {
+      evaluateLeaf(hard, deviation, myMask, friendMask, totalHard);
+      return;
+    }
+    const row = decisionRows[index];
+    for (const option of row.options) {
+      let incremental = option.blockPenalty;
+      if (option.pairedShared) {
+        incremental += option.friendBlockPenalty + option.friendFixedPenalty;
+      }
+      for (let previous = 0; previous < index; previous += 1) {
+        const selected = chosen[previous];
+        if (!selected) continue;
+        const penalty = pairPenalty(option.meetings, selected.meetings);
+        incremental += penalty;
+        if (option.pairedShared && selected.pairedShared) incremental += penalty;
+      }
+      chosen[index] = option;
+      search(
+        index + 1,
+        hard + incremental,
+        deviation + deviationFor(option, myCurrent) + (option.pairedShared ? option.friendDeviation : 0),
+        myMask | option.daysMask,
+        option.pairedShared ? friendMask | option.daysMask : friendMask,
+      );
+      chosen[index] = null;
+    }
+  };
+
+  search(0, 0, 0, 0, 0);
+
+  const chosenByCourse = new Map<string, JointOption>();
+  decisionRows.forEach((row, index) => {
+    const option = bestChosen[index];
+    if (option) chosenByCourse.set(row.courseId, option);
+  });
+
+  const mySelections: Record<string, string> = {};
+  for (const row of input.myRows) {
+    const chosenOption = chosenByCourse.get(row.courseId);
+    if (chosenOption) {
+      mySelections[row.courseId] = chosenOption.commission.id;
+      continue;
+    }
+    if ((row.offering?.commissions.length ?? 0) === 0) continue;
+    const currentId = myCurrent[row.courseId];
+    if (currentId && row.offering?.commissions.some((commission) => commission.id === currentId)) {
+      mySelections[row.courseId] = currentId;
+    }
+  }
+
+  const friendSelections: Record<string, string> = {};
+  for (const row of input.friendRows) {
+    const jointRow = jointRowByCourse.get(row.courseId);
+    const chosenOption = jointRow?.shared && jointRow.paired
+      ? chosenByCourse.get(row.courseId)
+      : undefined;
+    if (chosenOption) {
+      friendSelections[row.courseId] = chosenOption.commission.id;
+      continue;
+    }
+    const currentId = friendCurrent[row.courseId];
+    if (currentId) friendSelections[row.courseId] = currentId;
+  }
+
+  const shared: JointSharedSuggestion[] = sharedIds.map((courseId) => {
+    const jointRow = jointRowByCourse.get(courseId);
+    const chosenOption = jointRow?.paired ? chosenByCourse.get(courseId) : undefined;
+    const paired = Boolean(chosenOption);
+    const suggestedCommissionId = chosenOption?.commission.id ?? null;
+    const myCurrentId = myCurrent[courseId] || null;
+    const friendCurrentId = friendCurrent[courseId] || null;
+    return {
+      courseId,
+      suggestedCommissionId,
+      myCurrent: myCurrentId,
+      friendCurrent: friendCurrentId,
+      paired,
+      myChanged: paired && suggestedCommissionId !== myCurrentId,
+      friendChanged: paired && suggestedCommissionId !== friendCurrentId,
+      reason: paired ? null : jointRow?.unpairedReason ?? "no-common",
+    };
+  });
+
+  const myEvents = buildCommissionEvents(input.myRows, mySelections);
+  const myConflicts = detectScheduleConflicts(myEvents);
+  const myBlockOverlaps = detectBlockOverlaps(myEvents, myBlocks);
+  const friendEvents = buildCommissionEvents(input.friendRows, friendSelections);
+  const friendConflicts = detectScheduleConflicts(friendEvents);
+  const friendBlockOverlaps = detectBlockOverlaps(friendEvents, friendBlocks);
+  const myConflictFree = myConflicts.length === 0 && myBlockOverlaps.length === 0;
+  const friendConflictFree = friendConflicts.length === 0 && friendBlockOverlaps.length === 0;
+
+  return {
+    mySelections,
+    friendSelections,
+    shared,
+    myConflicts,
+    myBlockOverlaps,
+    friendConflicts,
+    friendBlockOverlaps,
+    metrics: {
+      sharedCount: shared.length,
+      pairedCount: shared.filter((item) => item.paired).length,
+      myChanges: shared.filter((item) => item.myChanged).length,
+      friendChanges: shared.filter((item) => item.friendChanged).length,
+      myConflictFree,
+      friendConflictFree,
+      bothConflictFree: myConflictFree && friendConflictFree,
+      friendUnknownCommissions,
+    },
   };
 }
 

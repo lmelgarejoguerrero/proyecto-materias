@@ -1,4 +1,5 @@
 import { MINOR_OPTIONS } from "@/data/minorsMetadata";
+import { validateFriendsStorageForBackup } from "@/lib/friendCoordination";
 import { isValidPlannerBlock } from "@/lib/plannerUtils";
 import { esEstadoMateria, normalizarProgreso } from "@/lib/planUtils";
 import type { MateriaPlan, ProgresoMaterias } from "@/types/plan";
@@ -10,6 +11,7 @@ export const BACKUP_STORAGE_KEYS = [
   "malla-curricular:minors:v1",
   "malla-curricular:plan-minors:v1",
   "tablero-materias:planificador:v1",
+  "tablero-materias:amigos:v1",
 ] as const;
 
 export type BackupStorageKey = (typeof BACKUP_STORAGE_KEYS)[number];
@@ -163,7 +165,7 @@ export function parsearBackup(raw: string, materias: MateriaPlan[], planEsperado
 
   let source = parsed.storage ?? parsed.storageDump;
   if (source === undefined && isRecord(parsed.appState)) {
-    const legacyNames = ["progreso", "minors", "materiasPlanMinors", "planner"];
+    const legacyNames = ["progreso", "minors", "materiasPlanMinors", "planner", "amigos"];
     source = Object.fromEntries(BACKUP_STORAGE_KEYS.flatMap((key, index) =>
       Object.prototype.hasOwnProperty.call(parsed.appState, legacyNames[index])
         ? [[key, (parsed.appState as Record<string, unknown>)[legacyNames[index]]]] : [],
@@ -191,10 +193,12 @@ export function parsearBackup(raw: string, materias: MateriaPlan[], planEsperado
       validated = [...new Set((value ?? []) as string[])];
     } else if (key === BACKUP_STORAGE_KEYS[2]) {
       validated = validateCourseIds(value ?? [], idsValidos);
-    } else {
+    } else if (key === BACKUP_STORAGE_KEYS[3]) {
       const planner = validatePlanner(value, idsValidos);
       result.materiasPlanificadas = new Set(Object.values(planner.planificador).flat()).size;
       validated = planner;
+    } else {
+      validated = validateFriendsStorageForBackup(value, idsValidos);
     }
     result.entries.push([key, JSON.stringify(validated)]);
   }

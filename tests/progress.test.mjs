@@ -176,6 +176,18 @@ test("backup round-trip preserves all sections and commission selections", () =>
     [BACKUP_STORAGE_KEYS[1]]: '["tecnologia-datos"]',
     [BACKUP_STORAGE_KEYS[2]]: '["B"]',
     [BACKUP_STORAGE_KEYS[3]]: JSON.stringify({ version: 3, slotActivoId: "2026-2", planificador: { "2026-2": ["B", "C"] }, comisiones: { "2026-2": { B: "commission-1" } } }),
+    [BACKUP_STORAGE_KEYS[4]]: JSON.stringify({
+      version: 1,
+      ownerName: "Yo",
+      friends: [{
+        id: "f1",
+        addedAt: 1,
+        name: "Ana",
+        activeTerm: "2026-2",
+        terms: { "2026-2": { B: "commission-2" } },
+        blocks: {},
+      }],
+    }),
   });
   const backup = parsearBackup(crearBackup(storage, "L20"), materias);
   const restored = createStorage();

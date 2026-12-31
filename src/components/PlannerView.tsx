@@ -26,6 +26,7 @@ import {
 import { AddCourseModal } from "@/components/AddCourseModal";
 import { AutoCommissionNotice, CommissionAutoToggle } from "@/components/CommissionAutoControl";
 import { CommissionCombinations } from "@/components/CommissionCombinations";
+import { FriendsCoordinator } from "@/components/FriendsModal";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
 import { Modal } from "@/components/Modal";
 import { IDEAL_CREDITS, MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
@@ -467,6 +468,7 @@ export function PlannerView({ onOpenCourse, onOpenSchedule }: PlannerViewProps) 
             <div className="flex flex-wrap items-center gap-2">
               <CommissionAutoToggle />
               <CommissionCombinations />
+              <FriendsCoordinator />
             </div>
             <p className="text-[11px] leading-5 text-slate-500">
               Recalculamos comisiones al agregar o quitar bloqueos, materias u horarios nuevos.

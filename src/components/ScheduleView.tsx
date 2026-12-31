@@ -6,6 +6,7 @@ import { Info, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { AddCourseModal } from "@/components/AddCourseModal";
 import { AutoCommissionNotice, CommissionAutoToggle } from "@/components/CommissionAutoControl";
 import { CommissionCombinations } from "@/components/CommissionCombinations";
+import { FriendsCoordinator } from "@/components/FriendsModal";
 import { CourseCommissionField } from "@/components/CourseCommissionField";
 import { MAX_CREDITS, usePlanner } from "@/components/PlannerProvider";
 import { PlannerSchedule } from "@/components/PlannerSchedule";
@@ -91,6 +92,7 @@ export function ScheduleView({ onOpenCourse }: ScheduleViewProps) {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <CommissionAutoToggle />
               <CommissionCombinations />
+              <FriendsCoordinator />
             </div>
             <p className="mt-2 text-[11px] leading-5 text-slate-500">
               Con el ajuste activo recalculamos las comisiones al agregar o quitar bloqueos, materias o horarios nuevos, evitando cruces, traslados imposibles y coincidencias con tus bloqueos.
