@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import {
   AlertCircle, BookOpenCheck, CalendarRange,
   Check, CheckCircle2, ChevronDown, ClipboardPaste, Clock3, Download, GraduationCap,
-  Layers3, Moon, RotateCcw, Sun, Undo2, Upload, X,
+  Layers3, Mail, Moon, RotateCcw, Sun, Undo2, Upload, X,
 } from "lucide-react";
 
 import { CourseDrawer } from "@/components/CourseDrawer";
@@ -36,6 +36,8 @@ const VIEWS = [
   { id: "horario", label: "Horario", description: "Tu semana", icon: Clock3 },
 ] as const;
 const STATUS_LABEL: Record<EstadoMateria, string> = { pendiente: "pendiente", cursando: "cursando", regular: "regular", aprobada: "aprobada" };
+const SUGGESTION_EMAIL = "lmelgarejoguerrero@itba.edu.ar";
+const SUGGESTION_MAILTO = `mailto:${SUGGESTION_EMAIL}?subject=${encodeURIComponent("Sugerencia sobre Mi carrera")}&body=${encodeURIComponent("Contame tu sugerencia o idea para mejorar la app:\n\n")}`;
 
 function viewFromHash(): View {
   const hash = window.location.hash.slice(1);
@@ -310,6 +312,8 @@ export function MallaApp() {
                 <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" aria-hidden="true" /> Descargar copia</button>
                 <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" aria-hidden="true" /> Restaurar copia</button>
                 <div className="my-1 border-t border-slate-100" />
+                <a href={SUGGESTION_MAILTO} onClick={closeMenu} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia</a>
+                <div className="my-1 border-t border-slate-100" />
                 <button type="button" onClick={() => { closeMenu(); setConfirmation("reset"); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-rose-700 hover:bg-rose-50"><RotateCcw className="size-4" aria-hidden="true" /> Reiniciar estados</button>
               </div>
             </details>
@@ -439,7 +443,27 @@ export function MallaApp() {
               </PlannerProvider>
             )}
           {courseCount("cursando") > 0 && view === "avance" ? <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4"><div><p className="text-sm font-semibold text-blue-800">¿Terminaste la cursada?</p><p className="mt-1 text-xs text-blue-700">Pasá tus {courseCount("cursando")} materias en curso a regulares.</p></div><button type="button" onClick={() => setConfirmation("regularize")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 text-xs font-semibold text-blue-700"><Check className="size-4" /> Cerrar cursada</button></div> : null}
-          <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[11px] leading-5 text-slate-500"><span>Mi carrera · Gestión de Negocios · Plan L20</span><span>Verificá la oferta y los requisitos de inscripción en el SGA.</span></footer>
+          <footer className="mt-10 border-t border-slate-200 pt-5 text-[11px] leading-5 text-slate-500">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Mail className="size-4" aria-hidden="true" /></span>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">¿Tenés una sugerencia para mejorar la app?</p>
+                  <p className="mt-0.5 text-xs leading-5 text-slate-500">Escribime y contame tu idea o lo que te gustaría cambiar.</p>
+                </div>
+              </div>
+              <a
+                href={SUGGESTION_MAILTO}
+                className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia
+              </a>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <span>Mi carrera · Gestión de Negocios · Plan L20</span>
+              <span>Verificá la oferta y los requisitos de inscripción en el SGA.</span>
+            </div>
+          </footer>
         </main>
       </div>
 

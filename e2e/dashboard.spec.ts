@@ -29,6 +29,24 @@ test.describe("Mi avance simplificado", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Planificador" })).toBeVisible();
   });
 
+  test("el enlace de sugerencias abre el mail con el asunto y aparece en el pie y en Mis datos", async ({ page }) => {
+    await mockSchedules(page);
+    await seedStorage(page, { progress: PROGRESS });
+    await page.goto("/#avance");
+
+    const suggestionHref = /^mailto:lmelgarejoguerrero@itba\.edu\.ar\?subject=Sugerencia%20sobre%20Mi%20carrera&body=/;
+    const footerLink = page.locator("footer").getByRole("link", { name: "Dejame tu sugerencia" });
+    await expect(footerLink).toBeVisible();
+    await expect(footerLink).toHaveAttribute("href", suggestionHref);
+    await expect(page.locator("footer")).toContainText("¿Tenés una sugerencia para mejorar la app?");
+
+    const menu = page.locator("header details");
+    await menu.locator("summary").click();
+    const menuLink = menu.getByRole("link", { name: "Dejame tu sugerencia" });
+    await expect(menuLink).toBeVisible();
+    await expect(menuLink).toHaveAttribute("href", suggestionHref);
+  });
+
   test("en el primer ingreso mantiene el onboarding y no duplica el CTA en el encabezado", async ({ page }) => {
     await mockSchedules(page);
     await seedStorage(page, { progress: {} });
