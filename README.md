@@ -9,7 +9,6 @@ Tablero personal para organizar la Licenciatura en Gestión de Negocios: materia
 - **Planificador:** organizar cuatrimestres actuales, futuros e históricos y proyectar requisitos. Las materias se mueven con el selector **Mover a** o arrastrándolas entre cuatrimestres; antes de mover se avisa si la materia queda sin correlativas o si otra materia del plan deja de cumplirlas. **Agregar materia** agrupa las disponibles por año y cuatrimestre del plan, con el año fijo al desplazarse. El botón de pin de cada materia la fija en su cuatrimestre para que **Armar plan sugerido** no la mueva; las demás materias se acomodan a su alrededor. Hay deshacer/rehacer, un escenario guardado para comparar cargas y materias antes y después, y **Armar plan sugerido** distribuye las materias pendientes según correlativas, créditos y oferta publicada, comenzando por el cuatrimestre en curso o por el siguiente si las clases ya terminaron (30/6 y 30/11).
 - **Horario:** ver la semana o la agenda móvil, elegir comisiones, detectar cruces y bloquear horarios fijos. El **ajuste automático de comisiones** busca la mejor combinación compatible con bloqueos, cruces y tiempos de traslado entre sedes, y la recalcula al agregar o quitar bloqueos o materias. Se puede pausar por cuatrimestre; una comisión elegida a mano se prioriza mientras sea compatible. El pin de comisión la deja fija: el ajuste automático y **Buscar mejor combinación** no la cambian, aunque se informe si se superpone con un bloqueo. Las materias y comisiones fijadas se conservan al cambiar de cuatrimestre sólo cuando siguen siendo válidas.
 - **Mis datos:** descargar y restaurar copias JSON. La importación valida todos los apartados antes de escribir y ofrece un resumen para confirmar. La copia incluye estados, minors, planificación, comisiones, bloqueos, cuatrimestres con ajuste automático pausado y materias o comisiones fijadas.
-- **Sugerencias:** el botón **Dejame tu sugerencia** del pie y de **Mis datos** abre un formulario que envía el mensaje por mail directo a `lmelgarejoguerrero@itba.edu.ar`. El nombre y el email de quien escribe son opcionales; si deja su email, se configura como dirección de respuesta. Si el envío falla, el texto se conserva y se ofrece un enlace `mailto:` con el mensaje ya escrito.
 - Tema claro/oscuro, barra de navegación inferior en móvil, navegación por teclado con foco al cambiar de vista y diálogos con foco contenido y cierre con Escape. Respeta `prefers-reduced-motion` y usa controles táctiles de al menos 40 px.
 
 ## Desarrollo local
@@ -32,7 +31,7 @@ npm start           # Ejecutar la compilación
 
 Las fuentes (Instrument Sans, Schibsted Grotesk y DM Mono) se cargan con `next/font/local` desde `src/app/fonts/`, por lo que el build no depende de Google Fonts.
 
-La integración continua de GitHub Actions ejecuta `npm run check`, `npm run build` y `npm run test:e2e` en Ubuntu usando el Chrome del sistema. Las pruebas E2E usan el Chrome instalado en el sistema (`channel: "chrome"`), sin descargar navegadores. Si no hay un servidor en `http://localhost:3000`, Playwright levanta `npm run dev` automáticamente; para apuntar a otro servidor se puede definir `E2E_BASE_URL`. La oferta de horarios se sirve desde `e2e/fixtures/horarios.json`, por lo que las pruebas no dependen de la red. Cubren el plan sugerido, el ajuste automático de comisiones, los bloqueos, las materias y comisiones fijadas, el movimiento de materias con aviso de correlativas, deshacer/rehacer, escenarios, la importación desde SGA, el cambio de estado en bloque, la exportación y restauración de copias, la coordinación de comisiones con amigos, el formulario de sugerencias, el avance simplificado y accesibilidad WCAG AA con axe en escritorio, móvil y modo oscuro.
+La integración continua de GitHub Actions ejecuta `npm run check`, `npm run build` y `npm run test:e2e` en Ubuntu usando el Chrome del sistema. Las pruebas E2E usan el Chrome instalado en el sistema (`channel: "chrome"`), sin descargar navegadores. Si no hay un servidor en `http://localhost:3000`, Playwright levanta `npm run dev` automáticamente; para apuntar a otro servidor se puede definir `E2E_BASE_URL`. La oferta de horarios se sirve desde `e2e/fixtures/horarios.json`, por lo que las pruebas no dependen de la red. Cubren el plan sugerido, el ajuste automático de comisiones, los bloqueos, las materias y comisiones fijadas, el movimiento de materias con aviso de correlativas, deshacer/rehacer, escenarios, la importación desde SGA, el cambio de estado en bloque, la exportación y restauración de copias, el avance simplificado y accesibilidad WCAG AA con axe en escritorio, móvil y modo oscuro.
 
 ## Progreso y reglas
 
@@ -56,16 +55,6 @@ Desde **Mis datos → Descargar copia** se exportan estados, minor, electivas y 
 
 Si el navegador bloquea el guardado, la interfaz lo informa. El progreso de materias puede exportarse desde memoria aunque el almacenamiento no esté disponible; esa copia parcial se identifica en el aviso. La elección de minor y la planificación sin guardar deben conservarse antes de salir de sus vistas.
 
-## Sugerencias por mail
-
-El formulario de sugerencias envía el mensaje desde `POST /api/sugerencias` usando [Resend](https://resend.com). Para habilitarlo en producción:
-
-1. Creá una cuenta en Resend con `lmelgarejoguerrero@itba.edu.ar` (con ese remitente de prueba solo se puede enviar a esa misma casilla).
-2. Generá una API key y agregala como variable de entorno `RESEND_API_KEY` en Vercel (nunca con prefijo `NEXT_PUBLIC_`).
-3. Opcional: si verificás un dominio propio en Resend, configurá `SUGGESTION_FROM_EMAIL` con el remitente verificado, por ejemplo `Mi carrera <sugerencias@tudominio.com>`.
-
-Mientras `RESEND_API_KEY` no esté configurada, la API responde con un error claro y el formulario ofrece el enlace `mailto:`. La API valida y normaliza los campos, limita los envíos repetidos por IP, descarta envíos con un campo trampa y no guarda los mensajes en el servidor.
-
 ## Horarios del SGA
 
 Para actualizar la copia incluida:
@@ -87,7 +76,6 @@ Los horarios sincrónicos virtuales participan en la detección de cruces. Las a
 - `src/lib/`: reglas académicas, persistencia, backups y transformación de horarios.
 - `src/data/`: plan, metadatos de minors y snapshot SGA.
 - `src/app/api/horarios/`: consulta y actualización de horarios.
-- `src/app/api/sugerencias/`: envío del formulario de sugerencias por mail.
 - `tests/`: pruebas de reglas, persistencia, restauración, planificación y asignación de comisiones.
 - `e2e/`: pruebas Playwright de flujos de usuario y accesibilidad, con su fixture de horarios.
 - `extension/sga-horarios/`: extensión y pruebas de su parser.
