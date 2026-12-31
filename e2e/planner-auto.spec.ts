@@ -51,7 +51,7 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
     await expect(page.getByRole("switch", { name: /Ajuste automático/ })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("usa un color distinto para cada materia del horario", async ({ page }) => {
+  test("usa un color distinto para cada materia y el mismo en todos sus bloques", async ({ page }) => {
     await page.goto("/#planificar");
     await suggestPlanFromPlanner(page);
     await expect(page.getByRole("status").filter({ hasText: "Plan sugerido listo" })).toBeVisible();
@@ -61,23 +61,28 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
 
     const cards = page.locator('[data-event-color][data-course-id]');
     await expect(cards.first()).toBeVisible();
-    const byCourse = await cards.evaluateAll((elements) => {
-      const colors = new Map<string, { name: string | null; background: string }>();
-      for (const element of elements) {
-        const courseId = element.getAttribute("data-course-id");
-        if (!courseId || colors.has(courseId)) continue;
-        colors.set(courseId, {
-          name: element.getAttribute("data-event-color"),
-          background: getComputedStyle(element).backgroundColor,
-        });
+    const events = await cards.evaluateAll((elements) =>
+      elements.map((element) => ({
+        courseId: element.getAttribute("data-course-id") ?? "",
+        name: element.getAttribute("data-event-color") ?? "",
+        background: getComputedStyle(element).backgroundColor,
+      })),
+    );
+    const byCourse = new Map<string, { name: string; background: string }>();
+    for (const event of events) {
+      const existing = byCourse.get(event.courseId);
+      if (existing) {
+        expect(event, `Color inconsistente para ${event.courseId}`).toEqual({ ...existing, courseId: event.courseId });
+      } else {
+        byCourse.set(event.courseId, { name: event.name, background: event.background });
       }
-      return [...colors.values()];
-    });
+    }
 
-    expect(byCourse.length).toBeGreaterThanOrEqual(5);
-    expect(byCourse.every((item) => item.name && item.name !== "conflict")).toBe(true);
-    expect(new Set(byCourse.map((item) => item.name)).size).toBe(byCourse.length);
-    expect(new Set(byCourse.map((item) => item.background)).size).toBe(byCourse.length);
+    const unique = [...byCourse.values()];
+    expect(unique.length).toBeGreaterThanOrEqual(5);
+    expect(unique.every((item) => item.name && item.name !== "conflict")).toBe(true);
+    expect(new Set(unique.map((item) => item.name)).size).toBe(unique.length);
+    expect(new Set(unique.map((item) => item.background)).size).toBe(unique.length);
   });
 
   test("después del fin de clases el plan sugerido arranca en el cuatrimestre siguiente", async ({ page }) => {
