@@ -312,7 +312,7 @@ export function MallaApp() {
                 <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" aria-hidden="true" /> Descargar copia</button>
                 <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" aria-hidden="true" /> Restaurar copia</button>
                 <div className="my-1 border-t border-slate-100" />
-                <a href={SUGGESTION_MAILTO} onClick={closeMenu} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia</a>
+                <a href={SUGGESTION_MAILTO} onClick={closeMenu} title={`Escribime a ${SUGGESTION_EMAIL}`} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Mail className="size-4" aria-hidden="true" /> Mandame un mensaje</a>
                 <div className="my-1 border-t border-slate-100" />
                 <button type="button" onClick={() => { closeMenu(); setConfirmation("reset"); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-rose-700 hover:bg-rose-50"><RotateCcw className="size-4" aria-hidden="true" /> Reiniciar estados</button>
               </div>
@@ -449,14 +449,14 @@ export function MallaApp() {
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Mail className="size-4" aria-hidden="true" /></span>
                 <div>
                   <p className="text-sm font-semibold text-slate-900">¿Tenés una sugerencia para mejorar la app?</p>
-                  <p className="mt-0.5 text-xs leading-5 text-slate-500">Escribime y contame tu idea o lo que te gustaría cambiar.</p>
+                  <p className="mt-0.5 text-xs leading-5 text-slate-500">Mandame un mensaje a <strong className="break-all font-medium text-slate-700">{SUGGESTION_EMAIL}</strong> y contame tu idea.</p>
                 </div>
               </div>
               <a
                 href={SUGGESTION_MAILTO}
                 className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
-                <Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia
+                <Mail className="size-4" aria-hidden="true" /> Mandame un mensaje
               </a>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">

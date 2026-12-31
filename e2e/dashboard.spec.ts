@@ -35,16 +35,18 @@ test.describe("Mi avance simplificado", () => {
     await page.goto("/#avance");
 
     const suggestionHref = /^mailto:lmelgarejoguerrero@itba\.edu\.ar\?subject=Sugerencia%20sobre%20Mi%20carrera&body=/;
-    const footerLink = page.locator("footer").getByRole("link", { name: "Dejame tu sugerencia" });
+    const footerLink = page.locator("footer").getByRole("link", { name: "Mandame un mensaje" });
     await expect(footerLink).toBeVisible();
     await expect(footerLink).toHaveAttribute("href", suggestionHref);
     await expect(page.locator("footer")).toContainText("¿Tenés una sugerencia para mejorar la app?");
+    await expect(page.locator("footer")).toContainText("lmelgarejoguerrero@itba.edu.ar");
 
     const menu = page.locator("header details");
     await menu.locator("summary").click();
-    const menuLink = menu.getByRole("link", { name: "Dejame tu sugerencia" });
+    const menuLink = menu.getByRole("link", { name: "Mandame un mensaje" });
     await expect(menuLink).toBeVisible();
     await expect(menuLink).toHaveAttribute("href", suggestionHref);
+    await expect(menuLink).toHaveAttribute("title", "Escribime a lmelgarejoguerrero@itba.edu.ar");
   });
 
   test("en el primer ingreso mantiene el onboarding y no duplica el CTA en el encabezado", async ({ page }) => {
