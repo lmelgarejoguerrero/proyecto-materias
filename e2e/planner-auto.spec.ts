@@ -51,6 +51,35 @@ test.describe("Plan sugerido y ajuste automático de comisiones", () => {
     await expect(page.getByRole("switch", { name: /Ajuste automático/ })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("usa un color distinto para cada materia del horario", async ({ page }) => {
+    await page.goto("/#planificar");
+    await suggestPlanFromPlanner(page);
+    await expect(page.getByRole("status").filter({ hasText: "Plan sugerido listo" })).toBeVisible();
+
+    await page.getByRole("button", { name: /Ver horario/ }).click();
+    await expect(page.getByRole("heading", { name: "Horario" })).toBeVisible();
+
+    const cards = page.locator('[data-event-color][data-course-id]');
+    await expect(cards.first()).toBeVisible();
+    const byCourse = await cards.evaluateAll((elements) => {
+      const colors = new Map<string, { name: string | null; background: string }>();
+      for (const element of elements) {
+        const courseId = element.getAttribute("data-course-id");
+        if (!courseId || colors.has(courseId)) continue;
+        colors.set(courseId, {
+          name: element.getAttribute("data-event-color"),
+          background: getComputedStyle(element).backgroundColor,
+        });
+      }
+      return [...colors.values()];
+    });
+
+    expect(byCourse.length).toBeGreaterThanOrEqual(5);
+    expect(byCourse.every((item) => item.name && item.name !== "conflict")).toBe(true);
+    expect(new Set(byCourse.map((item) => item.name)).size).toBe(byCourse.length);
+    expect(new Set(byCourse.map((item) => item.background)).size).toBe(byCourse.length);
+  });
+
   test("después del fin de clases el plan sugerido arranca en el cuatrimestre siguiente", async ({ page }) => {
     // 28/12/2026: el 2° cuatrimestre de 2026 ya terminó (las clases van hasta el 30/11).
     await page.clock.setFixedTime(new Date(2026, 11, 28, 12, 0, 0));

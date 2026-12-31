@@ -58,6 +58,73 @@
   --danger-ink: oklch(84% 0.08 20);
 }
 
+/* Paleta del horario: tonos pastel en claro y profundos en oscuro, todos dentro de sRGB. */
+:root {
+  --schedule-blue-paper: oklch(94% 0.028 262);
+  --schedule-blue-border: oklch(72% 0.11 262);
+  --schedule-blue-ink: oklch(31% 0.06 262);
+  --schedule-sky-paper: oklch(94% 0.033 232);
+  --schedule-sky-border: oklch(72% 0.11 232);
+  --schedule-sky-ink: oklch(31% 0.05 232);
+  --schedule-cyan-paper: oklch(94% 0.04 205);
+  --schedule-cyan-border: oklch(72% 0.1 205);
+  --schedule-cyan-ink: oklch(31% 0.042 205);
+  --schedule-teal-paper: oklch(94% 0.04 178);
+  --schedule-teal-border: oklch(72% 0.1 178);
+  --schedule-teal-ink: oklch(31% 0.045 178);
+  --schedule-green-paper: oklch(94% 0.045 150);
+  --schedule-green-border: oklch(72% 0.12 150);
+  --schedule-green-ink: oklch(31% 0.06 150);
+  --schedule-lime-paper: oklch(94% 0.055 120);
+  --schedule-lime-border: oklch(72% 0.13 120);
+  --schedule-lime-ink: oklch(31% 0.06 120);
+  --schedule-amber-paper: oklch(94% 0.055 88);
+  --schedule-amber-border: oklch(72% 0.12 88);
+  --schedule-amber-ink: oklch(31% 0.051 88);
+  --schedule-orange-paper: oklch(94% 0.035 55);
+  --schedule-orange-border: oklch(72% 0.12 55);
+  --schedule-orange-ink: oklch(31% 0.06 55);
+  --schedule-fuchsia-paper: oklch(94% 0.045 328);
+  --schedule-fuchsia-border: oklch(72% 0.12 328);
+  --schedule-fuchsia-ink: oklch(31% 0.06 328);
+  --schedule-violet-paper: oklch(94% 0.032 298);
+  --schedule-violet-border: oklch(72% 0.12 298);
+  --schedule-violet-ink: oklch(31% 0.06 298);
+}
+
+:root.dark {
+  --schedule-blue-paper: oklch(27.5% 0.04 262);
+  --schedule-blue-border: oklch(60% 0.1 262);
+  --schedule-blue-ink: oklch(92% 0.03 262);
+  --schedule-sky-paper: oklch(27.5% 0.04 232);
+  --schedule-sky-border: oklch(60% 0.095 232);
+  --schedule-sky-ink: oklch(92% 0.03 232);
+  --schedule-cyan-paper: oklch(27.5% 0.038 205);
+  --schedule-cyan-border: oklch(60% 0.082 205);
+  --schedule-cyan-ink: oklch(92% 0.03 205);
+  --schedule-teal-paper: oklch(27.5% 0.04 178);
+  --schedule-teal-border: oklch(60% 0.089 178);
+  --schedule-teal-ink: oklch(92% 0.03 178);
+  --schedule-green-paper: oklch(27.5% 0.045 150);
+  --schedule-green-border: oklch(60% 0.1 150);
+  --schedule-green-ink: oklch(92% 0.03 150);
+  --schedule-lime-paper: oklch(27.5% 0.05 120);
+  --schedule-lime-border: oklch(60% 0.11 120);
+  --schedule-lime-ink: oklch(92% 0.03 120);
+  --schedule-amber-paper: oklch(27.5% 0.045 88);
+  --schedule-amber-border: oklch(60% 0.098 88);
+  --schedule-amber-ink: oklch(92% 0.03 88);
+  --schedule-orange-paper: oklch(27.5% 0.04 55);
+  --schedule-orange-border: oklch(60% 0.1 55);
+  --schedule-orange-ink: oklch(92% 0.03 55);
+  --schedule-fuchsia-paper: oklch(27.5% 0.04 328);
+  --schedule-fuchsia-border: oklch(60% 0.1 328);
+  --schedule-fuchsia-ink: oklch(92% 0.03 328);
+  --schedule-violet-paper: oklch(27.5% 0.04 298);
+  --schedule-violet-border: oklch(60% 0.1 298);
+  --schedule-violet-ink: oklch(92% 0.03 298);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

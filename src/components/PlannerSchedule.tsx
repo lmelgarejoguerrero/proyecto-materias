@@ -13,6 +13,7 @@ import {
   layoutScheduleEvents,
   timeToMinutes,
 } from "@/lib/scheduleUtils";
+import { assignScheduleColors, SCHEDULE_COLORS } from "@/lib/scheduleColors";
 import type { PlannerScheduleEvent, ScheduleBlock } from "@/types/schedule";
 
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
@@ -22,15 +23,36 @@ const DAY_LABELS: Record<string, string> = {
 };
 const HOUR_HEIGHT = 56;
 const MIN_VISIBLE_HOURS = 5;
-const EVENT_STYLES = [
-  { className: "border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-100", paint: "var(--color-accent-soft)" },
-  { className: "border-indigo-300 bg-indigo-50 text-indigo-950 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100", paint: "var(--color-accent-soft)" },
-  { className: "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100", paint: "var(--success-paper)" },
-  { className: "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100", paint: "var(--warn-paper)" },
-];
-const CONFLICT_STYLE = "border-rose-400 bg-rose-50 text-rose-950 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-50";
-const CONFLICT_PAINT = "var(--danger-paper)";
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400";
+const CONFLICT_COLORS = {
+  paper: "var(--danger-paper)",
+  border: "color-mix(in oklab, var(--danger-ink) 42%, var(--color-rule))",
+  ink: "var(--danger-ink)",
+};
+
+interface EventSurfaceOptions {
+  conflicted: boolean;
+  hasBlockOverlap: boolean;
+  colorIndex: number | undefined;
+}
+
+function eventSurfaceStyle({ conflicted, hasBlockOverlap, colorIndex }: EventSurfaceOptions): CSSProperties {
+  const colorName = SCHEDULE_COLORS[colorIndex ?? 0];
+  const colors = conflicted
+    ? CONFLICT_COLORS
+    : {
+        paper: `var(--schedule-${colorName}-paper)`,
+        border: `var(--schedule-${colorName}-border)`,
+        ink: `var(--schedule-${colorName}-ink)`,
+      };
+  return {
+    backgroundColor: hasBlockOverlap
+      ? `color-mix(in oklab, ${colors.paper} 68%, transparent)`
+      : colors.paper,
+    borderColor: colors.border,
+    color: colors.ink,
+  };
+}
 
 interface PlannerScheduleProps {
   events: PlannerScheduleEvent[];
@@ -46,11 +68,6 @@ interface PlannerScheduleProps {
   standalone?: boolean;
 }
 
-function eventStyle(courseId: string) {
-  const score = [...courseId].reduce((total, character) => total + character.charCodeAt(0), 0);
-  return EVENT_STYLES[score % EVENT_STYLES.length];
-}
-
 export function PlannerSchedule({
   events, blocks = [], activeLabel, subjectsCount, selectedCount, referenceCount, loading, sourceError,
   onRetry, onSelectCourses, standalone = false,
@@ -64,6 +81,7 @@ export function PlannerSchedule({
   });
   const scheduled = validEvents.filter((event) => !isAsynchronousMeeting(event));
   const asynchronous = validEvents.filter(isAsynchronousMeeting);
+  const colorByCourse = assignScheduleColors(scheduled.map((event) => event.courseId));
   const conflicts = detectScheduleConflicts(validEvents);
   const conflictedIds = new Set(conflicts.flatMap((conflict) => conflict.eventIds));
   const overlapConflictIds = new Set(
@@ -115,12 +133,6 @@ export function PlannerSchedule({
   const hours = scheduled.reduce((total, event) => total + timeToMinutes(event.time_to) - timeToMinutes(event.time_from), 0) / 60;
   const gridColumns = `3.5rem repeat(${visibleDays.length}, minmax(0, 1fr))`;
   const eventById = new Map(events.map((event) => [event.id, event]));
-
-  const surfaceStyle = (event: PlannerScheduleEvent, hasBlockOverlap: boolean): CSSProperties | undefined => {
-    if (!hasBlockOverlap) return undefined;
-    const paint = conflictedIds.has(event.id) ? CONFLICT_PAINT : eventStyle(event.courseId).paint;
-    return { backgroundColor: `color-mix(in oklab, ${paint} 68%, transparent)` };
-  };
 
   if (loading && subjectsCount > 0 && events.length === 0) {
     return (
@@ -313,13 +325,23 @@ export function PlannerSchedule({
                             const hasBlockOverlap = blockOverlapIds.has(event.id);
                             const blockLabels = blockLabelsByEvent.get(event.id) ?? [];
                             const location = formatMeetingLocation(event);
+                            const colorIndex = colorByCourse.get(event.courseId);
+                            const colorName = SCHEDULE_COLORS[colorIndex ?? 0];
                             return (
                               <div
                                 key={event.id}
                                 tabIndex={0}
+                                data-course-id={event.courseId}
                                 data-block-overlap={hasBlockOverlap ? "true" : undefined}
-                                className={`absolute z-10 overflow-hidden rounded-lg border p-1.5 text-[11px] leading-tight shadow-sm focus:z-30 focus:overflow-visible focus:outline-2 focus:outline-blue-600 ${conflicted ? CONFLICT_STYLE : eventStyle(event.courseId).className} ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`}
-                                style={{ top: `${((start - firstHour * 60) / minutes) * 100}%`, height: `${((end - start) / minutes) * 100}%`, left: `calc(${position.index * 100 / position.count}% + 3px)`, width: `calc(${100 / position.count}% - 6px)`, ...surfaceStyle(event, hasBlockOverlap) }}
+                                data-event-color={conflicted ? "conflict" : colorName}
+                                className={`absolute z-10 overflow-hidden rounded-lg border p-1.5 text-[11px] leading-tight shadow-sm focus:z-30 focus:overflow-visible focus:outline-2 focus:outline-blue-600 ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`}
+                                style={{
+                                  top: `${((start - firstHour * 60) / minutes) * 100}%`,
+                                  height: `${((end - start) / minutes) * 100}%`,
+                                  left: `calc(${position.index * 100 / position.count}% + 3px)`,
+                                  width: `calc(${100 / position.count}% - 6px)`,
+                                  ...eventSurfaceStyle({ conflicted, hasBlockOverlap, colorIndex }),
+                                }}
                                 title={`${event.courseName} · Comisión ${event.commissionName} · ${formatMeeting(event)}${blockLabels.length ? ` · Bloqueo: ${blockLabels.join(", ")}` : ""}`}
                                 aria-label={`${event.courseName}, comisión ${event.commissionName}, ${formatMeeting(event)}${hasBlockOverlap ? `, coincide con bloqueo ${blockLabels.join(", ")}` : ""}${conflicted ? `, ${conflictSummary(event.id).toLocaleLowerCase("es")}` : ""}`}
                               >
@@ -356,8 +378,10 @@ export function PlannerSchedule({
                         const conflicted = conflictedIds.has(event.id);
                         const hasBlockOverlap = blockOverlapIds.has(event.id);
                         const blockLabels = blockLabelsByEvent.get(event.id) ?? [];
+                        const colorIndex = colorByCourse.get(event.courseId);
+                        const colorName = SCHEDULE_COLORS[colorIndex ?? 0];
                         return (
-                          <article key={event.id} data-block-overlap={hasBlockOverlap ? "true" : undefined} className={`flex gap-3 rounded-xl border p-3 ${conflicted ? CONFLICT_STYLE : eventStyle(event.courseId).className} ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`} style={surfaceStyle(event, hasBlockOverlap)}>
+                          <article key={event.id} data-course-id={event.courseId} data-block-overlap={hasBlockOverlap ? "true" : undefined} data-event-color={conflicted ? "conflict" : colorName} className={`flex gap-3 rounded-xl border p-3 ${hasBlockOverlap ? "ring-2 ring-amber-400/70" : ""}`} style={eventSurfaceStyle({ conflicted, hasBlockOverlap, colorIndex })}>
                             <p className="shrink-0 font-mono text-xs font-semibold">{event.time_from.slice(0, 5)}<span className="mt-1 block font-normal opacity-60">{event.time_to.slice(0, 5)}</span></p>
                             <div><h4 className="text-sm font-semibold">{event.courseName}</h4><p className="mt-1 text-xs opacity-75">{event.courseId} · Comisión {event.commissionName} · {formatMeetingLocation(event) || "Aula por confirmar"}</p>{conflicted ? <p className="mt-1 text-xs font-bold">{conflictSummary(event.id)}</p> : null}{hasBlockOverlap ? <p className="mt-1 text-xs font-bold">Coincide con bloqueo: {blockLabels.join(", ")}</p> : null}</div>
                           </article>
