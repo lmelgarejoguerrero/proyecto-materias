@@ -29,22 +29,31 @@ test.describe("Mi avance simplificado", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Planificador" })).toBeVisible();
   });
 
-  test("el enlace de sugerencias abre el mail con el asunto y aparece en el pie y en Mis datos", async ({ page }) => {
+  test("el acceso a sugerencias aparece en el pie y en Mis datos y abre el formulario", async ({ page }) => {
     await mockSchedules(page);
     await seedStorage(page, { progress: PROGRESS });
     await page.goto("/#avance");
 
-    const suggestionHref = /^mailto:lmelgarejoguerrero@itba\.edu\.ar\?subject=Sugerencia%20sobre%20Mi%20carrera&body=/;
-    const footerLink = page.locator("footer").getByRole("link", { name: "Dejame tu sugerencia" });
-    await expect(footerLink).toBeVisible();
-    await expect(footerLink).toHaveAttribute("href", suggestionHref);
+    const footerButton = page.locator("footer").getByRole("button", { name: "Dejame tu sugerencia" });
+    await expect(footerButton).toBeVisible();
     await expect(page.locator("footer")).toContainText("¿Tenés una sugerencia para mejorar la app?");
 
     const menu = page.locator("header details");
     await menu.locator("summary").click();
-    const menuLink = menu.getByRole("link", { name: "Dejame tu sugerencia" });
-    await expect(menuLink).toBeVisible();
-    await expect(menuLink).toHaveAttribute("href", suggestionHref);
+    const menuButton = menu.getByRole("button", { name: "Dejame tu sugerencia" });
+    await expect(menuButton).toBeVisible();
+    await menuButton.click();
+
+    const dialog = page.getByRole("dialog", { name: "Dejame tu sugerencia" });
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => menu.evaluate((element) => (element as HTMLDetailsElement).open)).toBe(false);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await footerButton.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 
   test("en el primer ingreso mantiene el onboarding y no duplica el CTA en el encabezado", async ({ page }) => {

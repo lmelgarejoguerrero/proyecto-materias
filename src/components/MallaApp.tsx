@@ -13,6 +13,7 @@ import { DashboardView } from "@/components/DashboardView";
 import { Modal } from "@/components/Modal";
 import { PlannerProvider } from "@/components/PlannerProvider";
 import { SgaImportModal, leerPortapapelesSga } from "@/components/SgaImportModal";
+import { SuggestionModal } from "@/components/SuggestionModal";
 import { enriquecerMateriasConMinors } from "@/data/minorsMetadata";
 import planRaw from "@/data/planDeEstudio.json";
 import { useProgreso } from "@/hooks/useProgreso";
@@ -36,8 +37,6 @@ const VIEWS = [
   { id: "horario", label: "Horario", description: "Tu semana", icon: Clock3 },
 ] as const;
 const STATUS_LABEL: Record<EstadoMateria, string> = { pendiente: "pendiente", cursando: "cursando", regular: "regular", aprobada: "aprobada" };
-const SUGGESTION_EMAIL = "lmelgarejoguerrero@itba.edu.ar";
-const SUGGESTION_MAILTO = `mailto:${SUGGESTION_EMAIL}?subject=${encodeURIComponent("Sugerencia sobre Mi carrera")}&body=${encodeURIComponent("Contame tu sugerencia o idea para mejorar la app:\n\n")}`;
 
 function viewFromHash(): View {
   const hash = window.location.hash.slice(1);
@@ -55,6 +54,7 @@ export function MallaApp() {
   const [confirmation, setConfirmation] = useState<"reset" | "regularize" | null>(null);
   const [pendingBackup, setPendingBackup] = useState<{ data: BackupValidado; name: string } | null>(null);
   const [sgaImport, setSgaImport] = useState<{ open: boolean; clipboard: Promise<string | null> | null }>({ open: false, clipboard: null });
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
   const [dataRevision, setDataRevision] = useState(0);
   const [darkTheme, setDarkTheme] = useState(false);
   const [noticePaused, setNoticePaused] = useState(false);
@@ -312,7 +312,7 @@ export function MallaApp() {
                 <button type="button" onClick={exportData} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Download className="size-4" aria-hidden="true" /> Descargar copia</button>
                 <button type="button" onClick={() => { closeMenu(); importRef.current?.click(); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Upload className="size-4" aria-hidden="true" /> Restaurar copia</button>
                 <div className="my-1 border-t border-slate-100" />
-                <a href={SUGGESTION_MAILTO} onClick={closeMenu} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia</a>
+                <button type="button" onClick={() => { closeMenu(); setSuggestionOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-slate-700 hover:bg-slate-100"><Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia</button>
                 <div className="my-1 border-t border-slate-100" />
                 <button type="button" onClick={() => { closeMenu(); setConfirmation("reset"); }} className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm text-rose-700 hover:bg-rose-50"><RotateCcw className="size-4" aria-hidden="true" /> Reiniciar estados</button>
               </div>
@@ -452,12 +452,13 @@ export function MallaApp() {
                   <p className="mt-0.5 text-xs leading-5 text-slate-500">Escribime y contame tu idea o lo que te gustaría cambiar.</p>
                 </div>
               </div>
-              <a
-                href={SUGGESTION_MAILTO}
+              <button
+                type="button"
+                onClick={() => setSuggestionOpen(true)}
                 className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-blue-200 bg-blue-50 px-4 text-xs font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
               >
                 <Mail className="size-4" aria-hidden="true" /> Dejame tu sugerencia
-              </a>
+              </button>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <span>Mi carrera · Gestión de Negocios · Plan L20</span>
@@ -500,6 +501,7 @@ export function MallaApp() {
           onApply={applySgaImport}
         />
       ) : null}
+      {suggestionOpen ? <SuggestionModal open onClose={() => setSuggestionOpen(false)} /> : null}
       <Modal open={confirmation !== null || pendingBackup !== null} onClose={() => { setConfirmation(null); setPendingBackup(null); }} labelledBy="confirm-title" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl p-6">
         <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-blue-50 text-blue-700">{pendingBackup ? <Upload className="size-5" /> : <Undo2 className="size-5" />}</span>
         <h2 id="confirm-title" className="text-xl font-semibold tracking-tight">{pendingBackup ? "Restaurar tu copia" : confirmation === "reset" ? "¿Reiniciar los estados?" : "¿Cerrar la cursada?"}</h2>
